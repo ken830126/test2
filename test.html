@@ -1,0 +1,284 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>我的專屬看盤室</title>
+  <!-- 引入 Tailwind CSS 處理手機版面 -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- 引入 Chart.js 繪製走勢圖 -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <style>
+    body {
+      background-color: #0f172a;
+      color: #f8fafc;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    }
+  </style>
+</head>
+<body class="min-h-screen p-4 pb-10">
+  <div class="max-w-md mx-auto space-y-4">
+    
+    <!-- 頂部標題與狀態 -->
+    <header class="flex items-center justify-between pt-1">
+      <div>
+        <h1 class="text-xl font-bold tracking-wide text-white">📈 個人股市儀表板</h1>
+        <p id="update-time" class="text-xs text-slate-400 mt-0.5">資料載入中...</p>
+      </div>
+      <button onclick="loadStockData(currentStockId)" class="bg-slate-800 hover:bg-slate-700 active:scale-95 text-slate-200 text-xs px-3 py-2 rounded-lg border border-slate-700 transition">
+        重新整理
+      </button>
+    </header>
+
+    <!-- 搜尋輸入框 -->
+    <div class="flex gap-2">
+      <input 
+        id="stock-input" 
+        type="text" 
+        inputmode="numeric"
+        placeholder="輸入台股代號 (例如: 2330)" 
+        class="flex-1 bg-slate-800 border border-slate-700 rounded-xl px-3.5 py-2.5 text-sm text-white placeholder-slate-400 focus:outline-none focus:border-blue-500"
+      >
+      <button 
+        onclick="handleSearch()" 
+        class="bg-blue-600 hover:bg-blue-500 active:scale-95 text-white text-sm font-medium px-4 py-2.5 rounded-xl transition">
+        查詢
+      </button>
+    </div>
+
+    <!-- 自選股快捷按鈕（可自行修改或新增代號） -->
+    <div id="watchlist" class="flex gap-2 overflow-x-auto pb-1">
+      <button onclick="selectStock('2330', '台積電')" class="watch-btn shrink-0 px-3 py-1.5 rounded-lg text-xs font-medium bg-blue-600 text-white" data-id="2330">2330 台積電</button>
+      <button onclick="selectStock('0050', '元大台灣50')" class="watch-btn shrink-0 px-3 py-1.5 rounded-lg text-xs font-medium bg-slate-800 text-slate-300 border border-slate-700" data-id="0050">0050 台灣50</button>
+      <button onclick="selectStock('2317', '鴻海')" class="watch-btn shrink-0 px-3 py-1.5 rounded-lg text-xs font-medium bg-slate-800 text-slate-300 border border-slate-700" data-id="2317">2317 鴻海</button>
+      <button onclick="selectStock('2454', '聯發科')" class="watch-btn shrink-0 px-3 py-1.5 rounded-lg text-xs font-medium bg-slate-800 text-slate-300 border border-slate-700" data-id="2454">2454 聯發科</button>
+    </div>
+
+    <!-- 錯誤訊息提示區 -->
+    <div id="error-box" class="hidden bg-red-950/60 border border-red-800 text-red-200 text-xs p-3 rounded-xl"></div>
+
+    <!-- 主要報價卡片 -->
+    <section class="bg-slate-800/80 border border-slate-700/80 rounded-2xl p-4 shadow-lg">
+      <div class="flex justify-between items-start">
+        <div>
+          <span id="stock-title" class="text-lg font-bold text-white">2330 台積電</span>
+          <span id="trade-date" class="block text-xs text-slate-400 mt-0.5">交易日：--</span>
+        </div>
+        <div class="text-right">
+          <div id="close-price" class="text-3xl font-extrabold tracking-tight">--</div>
+          <div id="price-change" class="text-sm font-semibold mt-0.5">--</div>
+        </div>
+      </div>
+
+      <!-- 四格關鍵數據 -->
+      <div class="grid grid-cols-2 gap-3 mt-4 pt-4 border-t border-slate-700/70 text-xs">
+        <div class="bg-slate-900/60 p-2.5 rounded-xl flex justify-between">
+          <span class="text-slate-400">開盤價</span>
+          <span id="open-price" class="font-semibold text-slate-200">--</span>
+        </div>
+        <div class="bg-slate-900/60 p-2.5 rounded-xl flex justify-between">
+          <span class="text-slate-400">成交量</span>
+          <span id="volume" class="font-semibold text-slate-200">--</span>
+        </div>
+        <div class="bg-slate-900/60 p-2.5 rounded-xl flex justify-between">
+          <span class="text-slate-400">最高價</span>
+          <span id="high-price" class="font-semibold text-red-400">--</span>
+        </div>
+        <div class="bg-slate-900/60 p-2.5 rounded-xl flex justify-between">
+          <span class="text-slate-400">最低價</span>
+          <span id="low-price" class="font-semibold text-green-400">--</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- 走勢圖卡片 -->
+    <section class="bg-slate-800/80 border border-slate-700/80 rounded-2xl p-4 shadow-lg">
+      <div class="flex items-center justify-between mb-3">
+        <h2 class="text-sm font-semibold text-slate-200">近 30 日收盤價與 5 日均線</h2>
+        <div class="flex items-center gap-3 text-[11px] text-slate-400">
+          <span class="flex items-center gap-1"><span class="w-2.5 h-0.5 bg-blue-400 inline-block"></span>收盤</span>
+          <span class="flex items-center gap-1"><span class="w-2.5 h-0.5 bg-amber-400 inline-block"></span>MA5</span>
+        </div>
+      </div>
+      <div class="relative h-56 w-full">
+        <canvas id="priceChart"></canvas>
+      </div>
+    </section>
+
+  </div>
+
+  <script>
+    let currentStockId = '2330';
+    let currentStockName = '台積電';
+    let chartInstance = null;
+
+    // 常見股票名稱對照（搜尋時自動顯示中文名）
+    const stockNames = {
+      '2330': '台積電', '0050': '元大台灣50', '0056': '元大高股息',
+      '00878': '國泰永續高股息', '2317': '鴻海', '2454': '聯發科',
+      '2308': '台達電', '2881': '富邦金', '2882': '國泰金'
+    };
+
+    function selectStock(id, name) {
+      currentStockId = id;
+      currentStockName = name || stockNames[id] || '';
+      
+      // 更新按鈕高亮狀態
+      document.querySelectorAll('.watch-btn').forEach(btn => {
+        if (btn.dataset.id === id) {
+          btn.className = 'watch-btn shrink-0 px-3 py-1.5 rounded-lg text-xs font-medium bg-blue-600 text-white';
+        } else {
+          btn.className = 'watch-btn shrink-0 px-3 py-1.5 rounded-lg text-xs font-medium bg-slate-800 text-slate-300 border border-slate-700';
+        }
+      });
+
+      loadStockData(id);
+    }
+
+    function handleSearch() {
+      const input = document.getElementById('stock-input').value.trim();
+      if (!input) return;
+      selectStock(input, stockNames[input] || '自選查詢');
+    }
+
+    // 支援鍵盤 Enter 搜尋
+    document.getElementById('stock-input').addEventListener('keypress', function(e) {
+      if (e.key === 'Enter') handleSearch();
+    });
+
+    async function loadStockData(stockId) {
+      const errorBox = document.getElementById('error-box');
+      errorBox.classList.add('hidden');
+      document.getElementById('update-time').textContent = '資料更新中...';
+
+      // 抓取過去 50 天日曆日，確保至少有 30 個交易日
+      const pastDate = new Date();
+      pastDate.setDate(pastDate.getDate() - 50);
+      const startDate = pastDate.toISOString().split('T')[0];
+
+      const url = `https://api.finmindtrade.com/api/v4/data?dataset=TaiwanStockPrice&data_id=${stockId}&start_date=${startDate}`;
+
+      try {
+        const res = await fetch(url);
+        const json = await res.json();
+
+        if (json.status !== 200 || !json.data || json.data.length === 0) {
+          throw new Error(`找不到代號「${stockId}」的資料，請確認代號是否正確或稍後再試。`);
+        }
+
+        const recentData = json.data.slice(-30); // 取最近 30 筆交易日
+        const latest = recentData[recentData.length - 1];
+
+        renderMetrics(stockId, latest);
+        renderChart(recentData);
+
+        const now = new Date();
+        document.getElementById('update-time').textContent = `畫面更新：${now.getHours().toString().padStart(2, '0')}:${now.getMinutes().toString().padStart(2, '0')}`;
+      } catch (err) {
+        errorBox.textContent = err.message || '資料抓取失敗，請檢查網路連線。';
+        errorBox.classList.remove('hidden');
+        document.getElementById('update-time').textContent = '更新失敗';
+      }
+    }
+
+    function renderMetrics(stockId, latest) {
+      document.getElementById('stock-title').textContent = `${stockId} ${currentStockName}`;
+      document.getElementById('trade-date').textContent = `資料日期：${latest.date}`;
+      
+      const closeEl = document.getElementById('close-price');
+      const changeEl = document.getElementById('price-change');
+      
+      closeEl.textContent = latest.close.toLocaleString();
+      
+      // 計算漲跌幅（台股習慣：紅漲綠跌）
+      const prevClose = latest.close - latest.spread;
+      const pct = prevClose !== 0 ? ((latest.spread / prevClose) * 100).toFixed(2) : '0.00';
+      
+      if (latest.spread > 0) {
+        closeEl.className = 'text-3xl font-extrabold tracking-tight text-red-400';
+        changeEl.className = 'text-sm font-semibold mt-0.5 text-red-400';
+        changeEl.textContent = `▲ +${latest.spread} (+${pct}%)`;
+      } else if (latest.spread < 0) {
+        closeEl.className = 'text-3xl font-extrabold tracking-tight text-green-400';
+        changeEl.className = 'text-sm font-semibold mt-0.5 text-green-400';
+        changeEl.textContent = `▼ ${latest.spread} (${pct}%)`;
+      } else {
+        closeEl.className = 'text-3xl font-extrabold tracking-tight text-slate-200';
+        changeEl.className = 'text-sm font-semibold mt-0.5 text-slate-400';
+        changeEl.textContent = `0.00 (0.00%)`;
+      }
+
+      document.getElementById('open-price').textContent = latest.open.toLocaleString();
+      document.getElementById('high-price').textContent = latest.max.toLocaleString();
+      document.getElementById('low-price').textContent = latest.min.toLocaleString();
+      // 股數換算成張數
+      const lots = Math.round(latest.Trading_Volume / 1000).toLocaleString();
+      document.getElementById('volume').textContent = `${lots} 張`;
+    }
+
+    function renderChart(data) {
+      const labels = data.map(d => d.date.slice(5)); // 只顯示 MM-DD
+      const closes = data.map(d => d.close);
+      
+      // 計算 5 日移動平均線 (MA5)
+      const ma5 = closes.map((_, idx, arr) => {
+        if (idx < 4) return null;
+        const sum = arr.slice(idx - 4, idx + 1).reduce((a, b) => a + b, 0);
+        return +(sum / 5).toFixed(2);
+      });
+
+      const ctx = document.getElementById('priceChart').getContext('2d');
+      if (chartInstance) chartInstance.destroy();
+
+      chartInstance = new Chart(ctx, {
+        type: 'line',
+        data: {
+          labels,
+          datasets: [
+            {
+              label: '收盤價',
+              data: closes,
+              borderColor: '#60a5fa',
+              backgroundColor: 'rgba(96, 165, 250, 0.12)',
+              borderWidth: 2,
+              pointRadius: 2,
+              fill: true,
+              tension: 0.2
+            },
+            {
+              label: '5日均線',
+              data: ma5,
+              borderColor: '#fbbf24',
+              borderWidth: 1.5,
+              borderDash: [4, 4],
+              pointRadius: 0,
+              tension: 0.2
+            }
+          ]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          interaction: { mode: 'index', intersect: false },
+          plugins: {
+            legend: { display: false }
+          },
+          scales: {
+            x: {
+              ticks: { color: '#94a3b8', maxTicksLimit: 6, font: { size: 10 } },
+              grid: { display: false }
+            },
+            y: {
+              ticks: { color: '#94a3b8', font: { size: 10 } },
+              grid: { color: 'rgba(148, 163, 184, 0.1)' }
+            }
+          }
+        }
+      });
+    }
+
+    // 網頁開啟時預設載入台積電
+    loadStockData(currentStockId);
+  </script>
+</body>
+</html>

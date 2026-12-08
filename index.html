@@ -4,9 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
   <title>我的專屬看盤室</title>
-  <!-- 引入 Tailwind CSS 處理手機版面 -->
   <script src="https://cdn.tailwindcss.com"></script>
-  <!-- 引入 Chart.js 繪製走勢圖 -->
   <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
   <style>
     body {
@@ -14,9 +12,12 @@
       color: #f8fafc;
       font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
     }
+    /* 隱藏橫向捲軸但保留滑動功能 */
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
   </style>
 </head>
-<body class="min-h-screen p-4 pb-10">
+<body class="min-h-screen p-4 pb-12">
   <div class="max-w-md mx-auto space-y-4">
     
     <!-- 頂部標題與狀態 -->
@@ -25,7 +26,7 @@
         <h1 class="text-xl font-bold tracking-wide text-white">📈 個人股市儀表板</h1>
         <p id="update-time" class="text-xs text-slate-400 mt-0.5">資料載入中...</p>
       </div>
-      <button onclick="loadStockData(currentStockId)" class="bg-slate-800 hover:bg-slate-700 active:scale-95 text-slate-200 text-xs px-3 py-2 rounded-lg border border-slate-700 transition">
+      <button onclick="refreshAll()" class="bg-slate-800 hover:bg-slate-700 active:scale-95 text-slate-200 text-xs px-3 py-2 rounded-lg border border-slate-700 transition">
         重新整理
       </button>
     </header>
@@ -46,23 +47,24 @@
       </button>
     </div>
 
-    <!-- 自選股快捷按鈕（可自行修改或新增代號） -->
-    <div id="watchlist" class="flex gap-2 overflow-x-auto pb-1">
+    <!-- 自選股快捷按鈕 -->
+    <div id="watchlist" class="flex gap-2 overflow-x-auto no-scrollbar pb-1">
       <button onclick="selectStock('2330', '台積電')" class="watch-btn shrink-0 px-3 py-1.5 rounded-lg text-xs font-medium bg-blue-600 text-white" data-id="2330">2330 台積電</button>
       <button onclick="selectStock('0050', '元大台灣50')" class="watch-btn shrink-0 px-3 py-1.5 rounded-lg text-xs font-medium bg-slate-800 text-slate-300 border border-slate-700" data-id="0050">0050 台灣50</button>
       <button onclick="selectStock('2317', '鴻海')" class="watch-btn shrink-0 px-3 py-1.5 rounded-lg text-xs font-medium bg-slate-800 text-slate-300 border border-slate-700" data-id="2317">2317 鴻海</button>
       <button onclick="selectStock('2454', '聯發科')" class="watch-btn shrink-0 px-3 py-1.5 rounded-lg text-xs font-medium bg-slate-800 text-slate-300 border border-slate-700" data-id="2454">2454 聯發科</button>
+      <button onclick="selectStock('2308', '台達電')" class="watch-btn shrink-0 px-3 py-1.5 rounded-lg text-xs font-medium bg-slate-800 text-slate-300 border border-slate-700" data-id="2308">2308 台達電</button>
     </div>
 
     <!-- 錯誤訊息提示區 -->
     <div id="error-box" class="hidden bg-red-950/60 border border-red-800 text-red-200 text-xs p-3 rounded-xl"></div>
 
-    <!-- 主要報價卡片 -->
+    <!-- 1. 主要報價卡片 -->
     <section class="bg-slate-800/80 border border-slate-700/80 rounded-2xl p-4 shadow-lg">
       <div class="flex justify-between items-start">
         <div>
           <span id="stock-title" class="text-lg font-bold text-white">2330 台積電</span>
-          <span id="trade-date" class="block text-xs text-slate-400 mt-0.5">交易日：--</span>
+          <span id="trade-date" class="block text-xs text-slate-400 mt-0.5">資料日期：--</span>
         </div>
         <div class="text-right">
           <div id="close-price" class="text-3xl font-extrabold tracking-tight">--</div>
@@ -70,8 +72,7 @@
         </div>
       </div>
 
-      <!-- 四格關鍵數據 -->
-      <div class="grid grid-cols-2 gap-3 mt-4 pt-4 border-t border-slate-700/70 text-xs">
+      <div class="grid grid-cols-2 gap-2.5 mt-4 pt-3.5 border-t border-slate-700/70 text-xs">
         <div class="bg-slate-900/60 p-2.5 rounded-xl flex justify-between">
           <span class="text-slate-400">開盤價</span>
           <span id="open-price" class="font-semibold text-slate-200">--</span>
@@ -91,7 +92,29 @@
       </div>
     </section>
 
-    <!-- 走勢圖卡片 -->
+    <!-- 2. 籌碼面多空指標（三大法人買賣超） -->
+    <section class="bg-slate-800/80 border border-slate-700/80 rounded-2xl p-4 shadow-lg">
+      <div class="flex items-center justify-between mb-2.5">
+        <h2 class="text-sm font-semibold text-slate-200">🏦 三大法人籌碼動向</h2>
+        <span id="chip-date" class="text-[11px] text-slate-400">載入中...</span>
+      </div>
+      <div class="grid grid-cols-3 gap-2 text-center text-xs">
+        <div class="bg-slate-900/70 p-2.5 rounded-xl border border-slate-700/50">
+          <div class="text-slate-400 mb-1">外資</div>
+          <div id="chip-foreign" class="font-bold text-sm text-slate-200">--</div>
+        </div>
+        <div class="bg-slate-900/70 p-2.5 rounded-xl border border-slate-700/50">
+          <div class="text-slate-400 mb-1">投信</div>
+          <div id="chip-trust" class="font-bold text-sm text-slate-200">--</div>
+        </div>
+        <div class="bg-slate-900/70 p-2.5 rounded-xl border border-slate-700/50">
+          <div class="text-slate-400 mb-1">自營商</div>
+          <div id="chip-dealer" class="font-bold text-sm text-slate-200">--</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 3. 走勢圖卡片 -->
     <section class="bg-slate-800/80 border border-slate-700/80 rounded-2xl p-4 shadow-lg">
       <div class="flex items-center justify-between mb-3">
         <h2 class="text-sm font-semibold text-slate-200">近 30 日收盤價與 5 日均線</h2>
@@ -100,8 +123,41 @@
           <span class="flex items-center gap-1"><span class="w-2.5 h-0.5 bg-amber-400 inline-block"></span>MA5</span>
         </div>
       </div>
-      <div class="relative h-56 w-full">
+      <div class="relative h-52 w-full">
         <canvas id="priceChart"></canvas>
+      </div>
+    </section>
+
+    <!-- 4. 財經消息多空雷達（好消息 / 壞消息） -->
+    <section class="bg-slate-800/80 border border-slate-700/80 rounded-2xl p-4 shadow-lg">
+      <div class="flex items-center justify-between mb-2">
+        <h2 class="text-sm font-semibold text-slate-200">📰 財經消息多空雷達</h2>
+        <span id="news-summary-text" class="text-[11px] text-slate-400">分析中...</span>
+      </div>
+
+      <!-- 多空比例條 -->
+      <div class="w-full h-2 bg-slate-700 rounded-full overflow-hidden flex mb-3">
+        <div id="bar-good" class="bg-red-500 transition-all duration-500" style="width: 50%"></div>
+        <div id="bar-neutral" class="bg-slate-500 transition-all duration-500" style="width: 0%"></div>
+        <div id="bar-bad" class="bg-emerald-500 transition-all duration-500" style="width: 50%"></div>
+      </div>
+
+      <!-- 分類切換按鈕 -->
+      <div class="grid grid-cols-3 gap-1.5 bg-slate-900/80 p-1 rounded-xl mb-3 text-xs font-medium">
+        <button onclick="filterNews('all')" id="tab-all" class="py-1.5 rounded-lg bg-slate-700 text-white transition">
+          全部 (<span id="count-all">0</span>)
+        </button>
+        <button onclick="filterNews('good')" id="tab-good" class="py-1.5 rounded-lg text-red-400 hover:bg-slate-800 transition">
+          🔥 好消息 (<span id="count-good">0</span>)
+        </button>
+        <button onclick="filterNews('bad')" id="tab-bad" class="py-1.5 rounded-lg text-emerald-400 hover:bg-slate-800 transition">
+          ❄️ 壞消息 (<span id="count-bad">0</span>)
+        </button>
+      </div>
+
+      <!-- 新聞列表容器 -->
+      <div id="news-list" class="space-y-2.5 max-h-96 overflow-y-auto pr-0.5">
+        <div class="text-center text-xs text-slate-400 py-6">正在彙整最新財經新聞...</div>
       </div>
     </section>
 
@@ -111,19 +167,36 @@
     let currentStockId = '2330';
     let currentStockName = '台積電';
     let chartInstance = null;
+    let allNewsItems = [];
+    let currentNewsFilter = 'all';
 
-    // 常見股票名稱對照（搜尋時自動顯示中文名）
+    // 常見台股代號對照表
     const stockNames = {
       '2330': '台積電', '0050': '元大台灣50', '0056': '元大高股息',
-      '00878': '國泰永續高股息', '2317': '鴻海', '2454': '聯發科',
-      '2308': '台達電', '2881': '富邦金', '2882': '國泰金'
+      '00878': '國泰永續高股息', '00919': '群益台灣精選高息', '2317': '鴻海',
+      '2454': '聯發科', '2308': '台達電', '2881': '富邦金', '2882': '國泰金',
+      '2603': '長榮', '3231': '緯創', '2382': '廣達', '3008': '大立光'
     };
+
+    // 利多（好消息）與利空（壞消息）關鍵字庫
+    const GOOD_KEYWORDS = [
+      '大漲', '飆漲', '創新高', '新高', '成長', '暴增', '激增', '買超', '訂單',
+      '擴產', '調升', '目標價', '優於預期', '配息', '填息', '突破', '利多',
+      '轉盈', '熱銷', '受惠', '領漲', '強勢', '紅盤', '獲利', '翻倍', '看好',
+      '旺季', '滿載', '讚', '噴出', '點火', '加碼'
+    ];
+
+    const BAD_KEYWORDS = [
+      '大跌', '重挫', '暴跌', '破底', '新低', '衰退', '下滑', '虧損', '賣超',
+      '砍單', '下修', '示警', '利空', '疲軟', '縮水', '罰款', '延後', '不如預期',
+      '跳水', '慘跌', '賣壓', '恐慌', '裁員', '停工', '變數', '跌破', '走弱',
+      '保守', '承壓', '警訊', '黑翻紅失敗', '調節', '提款'
+    ];
 
     function selectStock(id, name) {
       currentStockId = id;
       currentStockName = name || stockNames[id] || '';
       
-      // 更新按鈕高亮狀態
       document.querySelectorAll('.watch-btn').forEach(btn => {
         if (btn.dataset.id === id) {
           btn.className = 'watch-btn shrink-0 px-3 py-1.5 rounded-lg text-xs font-medium bg-blue-600 text-white';
@@ -132,26 +205,31 @@
         }
       });
 
-      loadStockData(id);
+      refreshAll();
+    }
+
+    function refreshAll() {
+      loadStockData(currentStockId);
+      loadChipData(currentStockId);
+      loadStockNews(currentStockId, currentStockName);
     }
 
     function handleSearch() {
       const input = document.getElementById('stock-input').value.trim();
       if (!input) return;
-      selectStock(input, stockNames[input] || '自選查詢');
+      selectStock(input, stockNames[input] || '');
     }
 
-    // 支援鍵盤 Enter 搜尋
     document.getElementById('stock-input').addEventListener('keypress', function(e) {
       if (e.key === 'Enter') handleSearch();
     });
 
+    // 1. 抓取股價與 K 線歷史資料
     async function loadStockData(stockId) {
       const errorBox = document.getElementById('error-box');
       errorBox.classList.add('hidden');
       document.getElementById('update-time').textContent = '資料更新中...';
 
-      // 抓取過去 50 天日曆日，確保至少有 30 個交易日
       const pastDate = new Date();
       pastDate.setDate(pastDate.getDate() - 50);
       const startDate = pastDate.toISOString().split('T')[0];
@@ -166,7 +244,7 @@
           throw new Error(`找不到代號「${stockId}」的資料，請確認代號是否正確或稍後再試。`);
         }
 
-        const recentData = json.data.slice(-30); // 取最近 30 筆交易日
+        const recentData = json.data.slice(-30);
         const latest = recentData[recentData.length - 1];
 
         renderMetrics(stockId, latest);
@@ -182,15 +260,14 @@
     }
 
     function renderMetrics(stockId, latest) {
-      document.getElementById('stock-title').textContent = `${stockId} ${currentStockName}`;
+      const displayTitle = currentStockName ? `${stockId} ${currentStockName}` : `${stockId}`;
+      document.getElementById('stock-title').textContent = displayTitle;
       document.getElementById('trade-date').textContent = `資料日期：${latest.date}`;
       
       const closeEl = document.getElementById('close-price');
       const changeEl = document.getElementById('price-change');
-      
       closeEl.textContent = latest.close.toLocaleString();
       
-      // 計算漲跌幅（台股習慣：紅漲綠跌）
       const prevClose = latest.close - latest.spread;
       const pct = prevClose !== 0 ? ((latest.spread / prevClose) * 100).toFixed(2) : '0.00';
       
@@ -211,16 +288,75 @@
       document.getElementById('open-price').textContent = latest.open.toLocaleString();
       document.getElementById('high-price').textContent = latest.max.toLocaleString();
       document.getElementById('low-price').textContent = latest.min.toLocaleString();
-      // 股數換算成張數
       const lots = Math.round(latest.Trading_Volume / 1000).toLocaleString();
       document.getElementById('volume').textContent = `${lots} 張`;
     }
 
+    // 2. 抓取三大法人買賣超
+    async function loadChipData(stockId) {
+      document.getElementById('chip-date').textContent = '更新中...';
+      const pastDate = new Date();
+      pastDate.setDate(pastDate.getDate() - 14);
+      const startDate = pastDate.toISOString().split('T')[0];
+
+      const url = `https://api.finmindtrade.com/api/v4/data?dataset=TaiwanStockInstitutionalInvestorsBuySell&data_id=${stockId}&start_date=${startDate}`;
+
+      try {
+        const res = await fetch(url);
+        const json = await res.json();
+
+        if (json.status !== 200 || !json.data || json.data.length === 0) {
+          document.getElementById('chip-date').textContent = '無近期法人資料';
+          ['chip-foreign', 'chip-trust', 'chip-dealer'].forEach(id => {
+            const el = document.getElementById(id);
+            el.textContent = '--';
+            el.className = 'font-bold text-sm text-slate-400';
+          });
+          return;
+        }
+
+        const latestDate = json.data[json.data.length - 1].date;
+        const dayRecords = json.data.filter(d => d.date === latestDate);
+        document.getElementById('chip-date').textContent = `${latestDate} (張)`;
+
+        let foreignNet = 0;
+        let trustNet = 0;
+        let dealerNet = 0;
+
+        dayRecords.forEach(item => {
+          const net = item.buy - item.sell;
+          if (item.name.includes('Foreign')) foreignNet += net;
+          else if (item.name.includes('Investment_Trust')) trustNet += net;
+          else if (item.name.includes('Dealer')) dealerNet += net;
+        });
+
+        formatChipValue('chip-foreign', Math.round(foreignNet / 1000));
+        formatChipValue('chip-trust', Math.round(trustNet / 1000));
+        formatChipValue('chip-dealer', Math.round(dealerNet / 1000));
+      } catch (e) {
+        document.getElementById('chip-date').textContent = '讀取失敗';
+      }
+    }
+
+    function formatChipValue(elementId, lots) {
+      const el = document.getElementById(elementId);
+      if (lots > 0) {
+        el.textContent = `+${lots.toLocaleString()}`;
+        el.className = 'font-bold text-sm text-red-400';
+      } else if (lots < 0) {
+        el.textContent = `${lots.toLocaleString()}`;
+        el.className = 'font-bold text-sm text-emerald-400';
+      } else {
+        el.textContent = '0';
+        el.className = 'font-bold text-sm text-slate-300';
+      }
+    }
+
+    // 3. 繪製走勢圖
     function renderChart(data) {
-      const labels = data.map(d => d.date.slice(5)); // 只顯示 MM-DD
+      const labels = data.map(d => d.date.slice(5));
       const closes = data.map(d => d.close);
       
-      // 計算 5 日移動平均線 (MA5)
       const ma5 = closes.map((_, idx, arr) => {
         if (idx < 4) return null;
         const sum = arr.slice(idx - 4, idx + 1).reduce((a, b) => a + b, 0);
@@ -260,9 +396,7 @@
           responsive: true,
           maintainAspectRatio: false,
           interaction: { mode: 'index', intersect: false },
-          plugins: {
-            legend: { display: false }
-          },
+          plugins: { legend: { display: false } },
           scales: {
             x: {
               ticks: { color: '#94a3b8', maxTicksLimit: 6, font: { size: 10 } },
@@ -277,8 +411,150 @@
       });
     }
 
-    // 網頁開啟時預設載入台積電
-    loadStockData(currentStockId);
+    // 4. 抓取並分類財經新聞（好消息 vs 壞消息）
+    function classifySentiment(title) {
+      let goodScore = 0;
+      let badScore = 0;
+      GOOD_KEYWORDS.forEach(kw => { if (title.includes(kw)) goodScore++; });
+      BAD_KEYWORDS.forEach(kw => { if (title.includes(kw)) badScore++; });
+
+      if (goodScore > badScore) return 'good';
+      if (badScore > goodScore) return 'bad';
+      return 'neutral';
+    }
+
+    async function loadStockNews(stockId, stockName) {
+      const listEl = document.getElementById('news-list');
+      listEl.innerHTML = '<div class="text-center text-xs text-slate-400 py-6">正在彙整最新財經新聞...</div>';
+
+      const keyword = stockName ? `${stockId} ${stockName} 股市` : `${stockId} 台股`;
+      const rssUrl = `https://news.google.com/rss/search?q=${encodeURIComponent(keyword)}&hl=zh-TW&gl=TW&ceid=TW:zh-Hant`;
+
+      try {
+        let rawItems = [];
+        // 優先透過 rss2json 轉換
+        const res = await fetch(`https://api.rss2json.com/v1/api.json?rss_url=${encodeURIComponent(rssUrl)}`);
+        const json = await res.json();
+
+        if (json.status === 'ok' && json.items && json.items.length > 0) {
+          rawItems = json.items.slice(0, 15).map(item => ({
+            title: item.title,
+            link: item.link,
+            pubDate: item.pubDate
+          }));
+        } else {
+          // 備援通道：透過 allorigins 解析 XML
+          const proxyRes = await fetch(`https://api.allorigins.win/get?url=${encodeURIComponent(rssUrl)}`);
+          const proxyJson = await proxyRes.json();
+          const parser = new DOMParser();
+          const xml = parser.parseFromString(proxyJson.contents, 'text/xml');
+          const items = Array.from(xml.querySelectorAll('item')).slice(0, 15);
+          rawItems = items.map(el => ({
+            title: el.querySelector('title')?.textContent || '',
+            link: el.querySelector('link')?.textContent || '#',
+            pubDate: el.querySelector('pubDate')?.textContent || ''
+          }));
+        }
+
+        allNewsItems = rawItems.map(item => {
+          // 拆分標題與媒體來源（Google 新聞格式通常為 "標題 - 媒體名稱"）
+          const parts = item.title.split(' - ');
+          const source = parts.length > 1 ? parts.pop() : '財經快訊';
+          const cleanTitle = parts.join(' - ');
+          const sentiment = classifySentiment(cleanTitle);
+
+          // 格式化時間
+          let timeStr = '';
+          if (item.pubDate) {
+            const d = new Date(item.pubDate);
+            if (!isNaN(d)) {
+              timeStr = `${(d.getMonth() + 1).toString().padStart(2, '0')}/${d.getDate().toString().padStart(2, '0')} ${d.getHours().toString().padStart(2, '0')}:${d.getMinutes().toString().padStart(2, '0')}`;
+            }
+          }
+
+          return { title: cleanTitle, source, link: item.link, timeStr, sentiment };
+        });
+
+        updateNewsStats();
+        renderNewsList();
+      } catch (err) {
+        listEl.innerHTML = '<div class="text-center text-xs text-slate-400 py-6">暫時無法載入新聞，請稍後按「重新整理」再試。</div>';
+      }
+    }
+
+    function updateNewsStats() {
+      const total = allNewsItems.length;
+      const goodCount = allNewsItems.filter(n => n.sentiment === 'good').length;
+      const badCount = allNewsItems.filter(n => n.sentiment === 'bad').length;
+      const neutralCount = total - goodCount - badCount;
+
+      document.getElementById('count-all').textContent = total;
+      document.getElementById('count-good').textContent = goodCount;
+      document.getElementById('count-bad').textContent = badCount;
+
+      if (total > 0) {
+        document.getElementById('bar-good').style.width = `${(goodCount / total) * 100}%`;
+        document.getElementById('bar-neutral').style.width = `${(neutralCount / total) * 100}%`;
+        document.getElementById('bar-bad').style.width = `${(badCount / total) * 100}%`;
+        document.getElementById('news-summary-text').textContent = `利多 ${goodCount} 則 ・ 利空 ${badCount} 則`;
+      } else {
+        document.getElementById('news-summary-text').textContent = '無近期新聞';
+      }
+    }
+
+    function filterNews(type) {
+      currentNewsFilter = type;
+      ['all', 'good', 'bad'].forEach(t => {
+        const btn = document.getElementById(`tab-${t}`);
+        if (t === type) {
+          btn.classList.add('bg-slate-700', 'font-bold');
+          if (t === 'all') btn.classList.add('text-white');
+        } else {
+          btn.classList.remove('bg-slate-700', 'font-bold');
+          if (t === 'all') btn.classList.remove('text-white');
+        }
+      });
+      renderNewsList();
+    }
+
+    function renderNewsList() {
+      const listEl = document.getElementById('news-list');
+      const filtered = currentNewsFilter === 'all' 
+        ? allNewsItems 
+        : allNewsItems.filter(n => n.sentiment === currentNewsFilter);
+
+      if (filtered.length === 0) {
+        listEl.innerHTML = '<div class="text-center text-xs text-slate-400 py-6">此分類目前沒有相關新聞</div>';
+        return;
+      }
+
+      listEl.innerHTML = filtered.map(news => {
+        let badgeHtml = '<span class="px-2 py-0.5 rounded text-[10px] font-semibold bg-slate-700 text-slate-300">一般動態</span>';
+        let borderClass = 'border-slate-700/60';
+
+        if (news.sentiment === 'good') {
+          badgeHtml = '<span class="px-2 py-0.5 rounded text-[10px] font-semibold bg-red-500/20 text-red-400 border border-red-500/30">🔥 利多好消息</span>';
+          borderClass = 'border-red-900/50';
+        } else if (news.sentiment === 'bad') {
+          badgeHtml = '<span class="px-2 py-0.5 rounded text-[10px] font-semibold bg-emerald-500/20 text-emerald-400 border border-emerald-500/30">❄️ 利空壞消息</span>';
+          borderClass = 'border-emerald-900/50';
+        }
+
+        return `
+          <a href="${news.link}" target="_blank" rel="noopener noreferrer" 
+             class="block bg-slate-900/70 hover:bg-slate-900 active:scale-[0.99] border ${borderClass} rounded-xl p-3 transition">
+            <div class="flex items-center justify-between mb-1.5">
+              ${badgeHtml}
+              <span class="text-[11px] text-slate-400">${news.source} ・ ${news.timeStr}</span>
+            </div>
+            <h3 class="text-xs font-medium text-slate-100 leading-relaxed">${news.title}</h3>
+          </a>
+        `;
+      }).join('');
+    }
+
+    // 網頁啟動時載入預設個股
+    refreshAll();
   </script>
 </body>
 </html>

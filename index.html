@@ -24,7 +24,7 @@
       <div>
         <div class="flex items-center gap-2">
           <h1 class="text-xl font-bold tracking-wide text-white">📈 個人股市儀表板</h1>
-          <span id="quote-badge" class="hidden px-2 py-0.5 text-[10px] font-bold rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-500/40">即時報價</span>
+          <span id="quote-badge" class="hidden px-2 py-0.5 text-[10px] font-bold rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-500/40">最新行情</span>
         </div>
         <p id="update-time" class="text-xs text-slate-400 mt-0.5">資料載入中...</p>
       </div>
@@ -110,14 +110,13 @@
       </div>
     </section>
 
-    <!-- 2. 五大理論綜合買賣點決策卡 (NEW) -->
+    <!-- 2. 五大理論綜合買賣點決策卡 -->
     <section class="bg-slate-800/90 border border-slate-700 rounded-2xl p-4 shadow-lg">
       <div class="flex items-center justify-between mb-2.5">
         <h2 class="text-sm font-bold text-white">🎯 五大理論買賣點綜合評估</h2>
         <span id="signal-score-text" class="text-xs font-extrabold text-slate-300">計算中...</span>
       </div>
 
-      <!-- 綜合判決橫幅 -->
       <div id="signal-verdict-box" class="bg-slate-900/80 border border-slate-700 rounded-xl p-3 mb-3 flex items-center justify-between">
         <div>
           <div class="text-[11px] text-slate-400">量化演算法建議</div>
@@ -128,7 +127,6 @@
         </div>
       </div>
 
-      <!-- 買賣點能量計量條 (0=強賣 ~ 100=強買) -->
       <div class="mb-3">
         <div class="flex justify-between text-[10px] text-slate-400 mb-1">
           <span>🔴 賣出區 (0)</span>
@@ -140,7 +138,6 @@
         </div>
       </div>
 
-      <!-- 理想買點 / 賣點參考價位區間 -->
       <div class="grid grid-cols-2 gap-2.5 mb-3 text-xs">
         <div class="bg-emerald-950/40 border border-emerald-800/60 p-2.5 rounded-xl">
           <div class="text-[11px] text-emerald-300 font-semibold mb-0.5">🟢 理想買點支撐區</div>
@@ -154,6 +151,1113 @@
         </div>
       </div>
 
-      <!-- 五大理論拆解明細 -->
       <div id="algo-breakdown" class="space-y-1.5 pt-2.5 border-t border-slate-700/70 text-xs">
-        <div class="text-center text-
+        <div class="text-center text-slate-400 py-2">正在運算 MACD、RSI、KD、布林通道與籌碼量價...</div>
+      </div>
+    </section>
+
+    <!-- 3. 三大法人籌碼動向 -->
+    <section class="bg-slate-800/80 border border-slate-700/80 rounded-2xl p-4 shadow-lg">
+      <div class="flex items-center justify-between mb-2.5">
+        <h2 class="text-sm font-semibold text-slate-200">🏦 三大法人籌碼動向</h2>
+        <span id="chip-date" class="text-[11px] text-slate-400">載入中...</span>
+      </div>
+      <div class="grid grid-cols-3 gap-2 text-center text-xs">
+        <div class="bg-slate-900/70 p-2.5 rounded-xl border border-slate-700/50">
+          <div class="text-slate-400 mb-1">外資</div>
+          <div id="chip-foreign" class="font-bold text-sm text-slate-200">--</div>
+        </div>
+        <div class="bg-slate-900/70 p-2.5 rounded-xl border border-slate-700/50">
+          <div class="text-slate-400 mb-1">投信</div>
+          <div id="chip-trust" class="font-bold text-sm text-slate-200">--</div>
+        </div>
+        <div class="bg-slate-900/70 p-2.5 rounded-xl border border-slate-700/50">
+          <div class="text-slate-400 mb-1">自營商</div>
+          <div id="chip-dealer" class="font-bold text-sm text-slate-200">--</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 4. 走勢圖卡片 -->
+    <section class="bg-slate-800/80 border border-slate-700/80 rounded-2xl p-4 shadow-lg">
+      <div class="flex items-center justify-between mb-3">
+        <h2 class="text-sm font-semibold text-slate-200">近 30 日走勢與均線</h2>
+        <div class="flex items-center gap-2.5 text-[11px] text-slate-400">
+          <span class="flex items-center gap-1"><span class="w-2.5 h-0.5 bg-blue-400 inline-block"></span>價格</span>
+          <span class="flex items-center gap-1"><span class="w-2.5 h-0.5 bg-amber-400 inline-block"></span>MA5</span>
+          <span class="flex items-center gap-1"><span class="w-2.5 h-0.5 bg-purple-400 inline-block"></span>MA20</span>
+        </div>
+      </div>
+      <div class="relative h-52 w-full">
+        <canvas id="priceChart"></canvas>
+      </div>
+    </section>
+
+    <!-- 5. 多空消息與訊號雷達 -->
+    <section class="bg-slate-800/80 border border-slate-700/80 rounded-2xl p-4 shadow-lg">
+      <div class="flex items-center justify-between mb-2">
+        <h2 class="text-sm font-semibold text-slate-200">🧭 多空消息與訊號雷達</h2>
+        <span id="radar-summary" class="text-[11px] text-slate-400">彙整中...</span>
+      </div>
+
+      <div class="w-full h-2 bg-slate-700 rounded-full overflow-hidden flex mb-3">
+        <div id="bar-good" class="bg-red-500 transition-all duration-500" style="width: 50%"></div>
+        <div id="bar-neutral" class="bg-slate-500 transition-all duration-500" style="width: 0%"></div>
+        <div id="bar-bad" class="bg-emerald-500 transition-all duration-500" style="width: 50%"></div>
+      </div>
+
+      <div class="grid grid-cols-3 gap-1.5 bg-slate-900/80 p-1 rounded-xl mb-3 text-xs font-medium">
+        <button onclick="filterItems('all')" id="tab-all" class="py-1.5 rounded-lg bg-slate-700 text-white font-bold transition">
+          全部 (<span id="count-all">0</span>)
+        </button>
+        <button onclick="filterItems('good')" id="tab-good" class="py-1.5 rounded-lg text-red-400 hover:bg-slate-800 transition">
+          🔥 好消息 (<span id="count-good">0</span>)
+        </button>
+        <button onclick="filterItems('bad')" id="tab-bad" class="py-1.5 rounded-lg text-emerald-400 hover:bg-slate-800 transition">
+          ❄️ 壞消息 (<span id="count-bad">0</span>)
+        </button>
+      </div>
+
+      <div id="radar-list" class="space-y-2.5 max-h-96 overflow-y-auto pr-0.5">
+        <div class="text-center text-xs text-slate-400 py-6">正在分析技術面、籌碼面與新聞...</div>
+      </div>
+    </section>
+
+    <p class="text-[11px] text-center text-slate-500 px-2">
+      註：買賣點評估綜合 MACD、RSI、KD、布林通道與法人量價演算法自動計算，僅供個人研究參考，非投資建議。
+    </p>
+
+  </div>
+
+  <script>
+    let currentStockId = '2330';
+    let currentStockName = '台積電';
+    let chartInstance = null;
+    let radarItems = [];
+    let currentFilter = 'all';
+    let fullMergedHistory = [];
+
+    let latestState = {
+      price: null, ma5: null, ma20: null,
+      foreignLots: null, trustLots: null,
+      pe: null, yieldRate: null
+    };
+
+    const stockNames = {
+      '2330': '台積電', '0050': '元大台灣50', '0056': '元大高股息',
+      '00878': '國泰永續高股息', '00919': '群益台灣精選高息', '2317': '鴻海',
+      '2454': '聯發科', '2308': '台達電', '2881': '富邦金', '2882': '國泰金',
+      '2603': '長榮', '3231': '緯創', '2382': '廣達', '3008': '大立光'
+    };
+
+    const GOOD_KEYWORDS = [
+      '大漲', '飆漲', '創新高', '新高', '成長', '暴增', '激增', '買超', '訂單',
+      '擴產', '調升', '目標價', '優於預期', '配息', '填息', '突破', '利多',
+      '轉盈', '熱銷', '受惠', '領漲', '強勢', '紅盤', '獲利', '翻倍', '看好',
+      '旺季', '滿載', '噴出', '點火', '加碼', '走高', '反彈', '揚升', '搶手', '創高'
+    ];
+
+    const BAD_KEYWORDS = [
+      '大跌', '重挫', '暴跌', '破底', '新低', '衰退', '下滑', '虧損', '賣超',
+      '砍單', '下修', '示警', '利空', '疲軟', '縮水', '罰款', '延後', '不如預期',
+      '跳水', '慘跌', '賣壓', '恐慌', '裁員', '停工', '變數', '跌破', '走弱',
+      '保守', '承壓', '警訊', '調節', '提款', '拉回', '修正', '震盪', '疲弱', '下挫', '翻黑'
+    ];
+
+    function fetchJsonHardTimeout(url, timeoutMs = 4500) {
+      const controller = new AbortController();
+      const fetchPromise = fetch(url, { signal: controller.signal })
+        .then(res => {
+          if (!res.ok) throw new Error(`HTTP ${res.status}`);
+          return res.json();
+        });
+
+      const timeoutPromise = new Promise((_, reject) => {
+        setTimeout(() => {
+          controller.abort();
+          reject(new Error('TIMEOUT'));
+        }, timeoutMs);
+      });
+
+      return Promise.race([fetchPromise, timeoutPromise]);
+    }
+
+    function fmtNum(v) {
+      return (v !== null && v !== undefined && !isNaN(Number(v)))
+        ? Number(v).toLocaleString()
+        : '--';
+    }
+
+    function getTaiwanTodayStr() {
+      const tw = new Date(Date.now() + 8 * 3600 * 1000);
+      return tw.toISOString().slice(0, 10);
+    }
+
+    function selectStock(id, name) {
+      currentStockId = id;
+      currentStockName = name || stockNames[id] || '';
+      
+      document.querySelectorAll('.watch-btn').forEach(btn => {
+        if (btn.dataset.id === id) {
+          btn.className = 'watch-btn shrink-0 px-3 py-1.5 rounded-lg text-xs font-medium bg-blue-600 text-white';
+        } else {
+          btn.className = 'watch-btn shrink-0 px-3 py-1.5 rounded-lg text-xs font-medium bg-slate-800 text-slate-300 border border-slate-700';
+        }
+      });
+
+      refreshAll();
+    }
+
+    function handleSearch() {
+      const input = document.getElementById('stock-input').value.trim();
+      if (!input) return;
+      selectStock(input, stockNames[input] || '');
+    }
+
+    document.getElementById('stock-input').addEventListener('keypress', function(e) {
+      if (e.key === 'Enter') handleSearch();
+    });
+
+    async function refreshAll() {
+      const reqStockId = currentStockId;
+      latestState = { price: null, ma5: null, ma20: null, foreignLots: null, trustLots: null, pe: null, yieldRate: null };
+      radarItems = [];
+      fullMergedHistory = [];
+
+      document.getElementById('error-box').classList.add('hidden');
+      document.getElementById('quote-badge').classList.add('hidden');
+      document.getElementById('update-time').textContent = '資料載入中...';
+      document.getElementById('signal-verdict-title').textContent = '數據分析中...';
+      document.getElementById('signal-score-text').textContent = '計算中...';
+      document.getElementById('radar-list').innerHTML = '<div class="text-center text-xs text-slate-400 py-6">正在分析技術面、籌碼面與新聞...</div>';
+
+      // 1. 優先抓取 FinMind 歷史日線（拿到立刻渲染畫面，絕不卡住）
+      const historyData = await fetchHistoryData(reqStockId);
+      if (reqStockId !== currentStockId) return;
+
+      if (historyData.length > 0) {
+        applyMarketData(reqStockId, null, historyData);
+        evaluateBuySellSignals();
+        buildDataSignals();
+        renderRadar();
+      }
+
+      // 2. 背景並行抓取：當日最新報價（證交所 OpenAPI / Yahoo）、三大法人、估值、新聞
+      const livePromise = fetchLatestQuote(reqStockId).then(liveQuote => {
+        if (reqStockId !== currentStockId) return;
+        if (liveQuote) {
+          applyMarketData(reqStockId, liveQuote, historyData);
+          evaluateBuySellSignals();
+          buildDataSignals();
+          renderRadar();
+        } else if (historyData.length === 0) {
+          const errorBox = document.getElementById('error-box');
+          errorBox.textContent = `找不到代號「${reqStockId}」的資料，請確認代號是否正確或稍後再試。`;
+          errorBox.classList.remove('hidden');
+          document.getElementById('update-time').textContent = '查無資料';
+        }
+      });
+
+      const chipPromise = loadChipData(reqStockId);
+      const valPromise = loadValuationData(reqStockId);
+      loadYahooNews(reqStockId);
+
+      await Promise.allSettled([livePromise, chipPromise, valPromise]);
+      if (reqStockId !== currentStockId) return;
+
+      if (fullMergedHistory.length > 0) {
+        evaluateBuySellSignals();
+        buildDataSignals();
+        renderRadar();
+      }
+    }
+
+    async function fetchHistoryData(stockId) {
+      const pastDate = new Date();
+      pastDate.setDate(pastDate.getDate() - 110);
+      const startDate = pastDate.toISOString().split('T')[0];
+      const url = `https://api.finmindtrade.com/api/v4/data?dataset=TaiwanStockPrice&data_id=${stockId}&start_date=${startDate}`;
+
+      try {
+        const json = await fetchJsonHardTimeout(url, 5000);
+        if (json && json.status === 200 && Array.isArray(json.data) && json.data.length > 0) {
+          return json.data;
+        }
+      } catch (e) {}
+      return [];
+    }
+
+    async function fetchLatestQuote(stockId) {
+      const todayStr = getTaiwanTodayStr();
+      let twseQuote = null;
+
+      // 通道 A：證交所官方每日收盤行情 OpenAPI
+      try {
+        const twseList = await fetchJsonHardTimeout('https://openapi.twse.com.tw/v1/exchangeReport/STOCK_DAY_ALL', 3500);
+        if (Array.isArray(twseList)) {
+          const row = twseList.find(item => item.Code === stockId);
+          if (row && Number(row.ClosingPrice) > 0) {
+            const close = Number(row.ClosingPrice);
+            const rawChange = String(row.Change || '0').replace(/[^0-9.-]/g, '');
+            const spread = parseFloat(rawChange) || 0;
+            const prevClose = +(close - spread).toFixed(2);
+
+            let twseDateStr = todayStr;
+            if (row.Date && /^\d{7}$/.test(String(row.Date).trim())) {
+              const rawD = String(row.Date).trim();
+              const yyyy = parseInt(rawD.slice(0, 3), 10) + 1911;
+              const mm = rawD.slice(3, 5);
+              const dd = rawD.slice(5, 7);
+              twseDateStr = `${yyyy}-${mm}-${dd}`;
+            }
+
+            if (row.Name && !currentStockName) {
+              currentStockName = row.Name.trim();
+            }
+
+            twseQuote = {
+              date: twseDateStr,
+              timeLabel: `證交所最新：${twseDateStr}`,
+              close,
+              spread,
+              prevClose,
+              open: Number(row.OpeningPrice) || close,
+              max: Number(row.HighestPrice) || close,
+              min: Number(row.LowestPrice) || close,
+              Trading_Volume: Number(row.TradeVolume) || 0
+            };
+
+            // 若證交所已是今日最新資料，直接回傳
+            if (twseDateStr === todayStr) return twseQuote;
+          }
+        }
+      } catch (e) {}
+
+      // 通道 B：Yahoo Finance 即時報價（盤中跳動與上櫃股 .TWO）
+      for (const suffix of ['.TW', '.TWO']) {
+        try {
+          const targetUrl = `https://query1.finance.yahoo.com/v8/finance/chart/${stockId}${suffix}?interval=1d&range=2d`;
+          const proxyUrl = `https://api.codetabs.com/v1/proxy?quest=${encodeURIComponent(targetUrl)}`;
+          const parsed = await fetchJsonHardTimeout(proxyUrl, 3500);
+          const result = parsed?.chart?.result?.[0];
+          const meta = result?.meta;
+          if (!meta || !meta.regularMarketPrice) continue;
+
+          const price = Number(meta.regularMarketPrice);
+          const prevClose = Number(meta.chartPreviousClose || meta.previousClose || price);
+          const spread = +(price - prevClose).toFixed(2);
+          const quote = result?.indicators?.quote?.[0] || {};
+          const lastIdx = (quote.open?.length || 1) - 1;
+
+          const ts = meta.regularMarketTime ? meta.regularMarketTime * 1000 : Date.now();
+          const twDate = new Date(ts + 8 * 3600 * 1000);
+          const dateStr = twDate.toISOString().slice(0, 10);
+          const timeStr = twDate.toISOString().slice(11, 16);
+
+          return {
+            date: dateStr,
+            timeLabel: `即時行情：${dateStr} ${timeStr}`,
+            close: price,
+            spread,
+            prevClose,
+            open: Number(meta.regularMarketOpen || quote.open?.[lastIdx] || price),
+            max: Number(meta.regularMarketDayHigh || quote.high?.[lastIdx] || price),
+            min: Number(meta.regularMarketDayLow || quote.low?.[lastIdx] || price),
+            Trading_Volume: Number(meta.regularMarketVolume || quote.volume?.[lastIdx] || 0)
+          };
+        } catch (e) {}
+      }
+
+      return twseQuote;
+    }
+
+    function applyMarketData(stockId, liveQuote, historyData) {
+      const badgeEl = document.getElementById('quote-badge');
+      let merged = [...historyData];
+      let displayQuote = null;
+
+      if (liveQuote) {
+        badgeEl.classList.remove('hidden');
+        displayQuote = liveQuote;
+        const todayBar = {
+          date: liveQuote.date,
+          open: liveQuote.open,
+          max: liveQuote.max,
+          min: liveQuote.min,
+          close: liveQuote.close,
+          Trading_Volume: liveQuote.Trading_Volume
+        };
+
+        if (merged.length > 0) {
+          const lastHist = merged[merged.length - 1];
+          if (lastHist.date === liveQuote.date) {
+            merged[merged.length - 1] = { ...lastHist, ...todayBar };
+          } else if (liveQuote.date > lastHist.date) {
+            merged.push(todayBar);
+          }
+        } else {
+          merged.push(todayBar);
+        }
+      } else if (merged.length > 0) {
+        badgeEl.classList.add('hidden');
+        const latestHist = merged[merged.length - 1];
+        displayQuote = {
+          ...latestHist,
+          timeLabel: `交易日期：${latestHist.date}`,
+          prevClose: Number(latestHist.close) - Number(latestHist.spread || 0)
+        };
+      }
+
+      if (!displayQuote) return;
+      fullMergedHistory = merged;
+
+      if (merged.length >= 5) {
+        const sum5 = merged.slice(-5).reduce((acc, d) => acc + Number(d.close), 0);
+        latestState.ma5 = +(sum5 / 5).toFixed(2);
+      }
+      if (merged.length >= 20) {
+        const sum20 = merged.slice(-20).reduce((acc, d) => acc + Number(d.close), 0);
+        latestState.ma20 = +(sum20 / 20).toFixed(2);
+      }
+      latestState.price = Number(displayQuote.close);
+
+      try { renderMetrics(stockId, displayQuote); } catch (e) {}
+      try { renderChart(merged); } catch (e) {}
+
+      const now = new Date();
+      document.getElementById('update-time').textContent = `畫面更新：${now.getHours().toString().padStart(2, '0')}:${now.getMinutes().toString().padStart(2, '0')}`;
+    }
+
+    function renderMetrics(stockId, quote) {
+      const displayTitle = currentStockName ? `${stockId} ${currentStockName}` : `${stockId}`;
+      document.getElementById('stock-title').textContent = displayTitle;
+      document.getElementById('trade-date').textContent = quote.timeLabel;
+      
+      const closeEl = document.getElementById('close-price');
+      const changeEl = document.getElementById('price-change');
+      const closeVal = Number(quote.close);
+      const spreadVal = Number(quote.spread || 0);
+      closeEl.textContent = fmtNum(closeVal);
+      
+      const prevClose = Number(quote.prevClose) || (closeVal - spreadVal);
+      const pct = prevClose !== 0 ? ((spreadVal / prevClose) * 100).toFixed(2) : '0.00';
+      
+      if (spreadVal > 0) {
+        closeEl.className = 'text-3xl font-extrabold tracking-tight text-red-400';
+        changeEl.className = 'text-sm font-semibold mt-0.5 text-red-400';
+        changeEl.textContent = `▲ +${spreadVal} (+${pct}%)`;
+      } else if (spreadVal < 0) {
+        closeEl.className = 'text-3xl font-extrabold tracking-tight text-green-400';
+        changeEl.className = 'text-sm font-semibold mt-0.5 text-green-400';
+        changeEl.textContent = `▼ ${spreadVal} (${pct}%)`;
+      } else {
+        closeEl.className = 'text-3xl font-extrabold tracking-tight text-slate-200';
+        changeEl.className = 'text-sm font-semibold mt-0.5 text-slate-400';
+        changeEl.textContent = `0.00 (0.00%)`;
+      }
+
+      document.getElementById('open-price').textContent = fmtNum(quote.open);
+      document.getElementById('high-price').textContent = fmtNum(quote.max);
+      document.getElementById('low-price').textContent = fmtNum(quote.min);
+      const lots = Math.round(Number(quote.Trading_Volume || 0) / 1000).toLocaleString();
+      document.getElementById('volume').textContent = `${lots} 張`;
+    }
+
+    // ==========================================
+    // 五大理論技術指標與買賣點演算法
+    // ==========================================
+    function calcEMAArray(values, period) {
+      if (values.length < period) return [];
+      const k = 2 / (period + 1);
+      const result = new Array(values.length).fill(null);
+      let sum = 0;
+      for (let i = 0; i < period; i++) sum += values[i];
+      let ema = sum / period;
+      result[period - 1] = ema;
+      for (let i = period; i < values.length; i++) {
+        ema = values[i] * k + ema * (1 - k);
+        result[i] = ema;
+      }
+      return result;
+    }
+
+    function calcMACD(closes) {
+      if (closes.length < 35) return null;
+      const ema12 = calcEMAArray(closes, 12);
+      const ema26 = calcEMAArray(closes, 26);
+      const difSeries = [];
+      for (let i = 25; i < closes.length; i++) {
+        difSeries.push(ema12[i] - ema26[i]);
+      }
+      const signalSeries = calcEMAArray(difSeries, 9);
+      const lastIdx = difSeries.length - 1;
+      const prevIdx = lastIdx - 1;
+      if (signalSeries[lastIdx] === null || signalSeries[prevIdx] === null) return null;
+
+      const dif = difSeries[lastIdx];
+      const macd = signalSeries[lastIdx];
+      const hist = dif - macd;
+      const prevHist = difSeries[prevIdx] - signalSeries[prevIdx];
+      return { dif, macd, hist, prevHist };
+    }
+
+    function calcRSI(closes, period = 14) {
+      if (closes.length <= period) return null;
+      let gains = 0, losses = 0;
+      for (let i = 1; i <= period; i++) {
+        const diff = closes[i] - closes[i - 1];
+        if (diff >= 0) gains += diff;
+        else losses -= diff;
+      }
+      let avgGain = gains / period;
+      let avgLoss = losses / period;
+      for (let i = period + 1; i < closes.length; i++) {
+        const diff = closes[i] - closes[i - 1];
+        const g = diff > 0 ? diff : 0;
+        const l = diff < 0 ? -diff : 0;
+        avgGain = (avgGain * (period - 1) + g) / period;
+        avgLoss = (avgLoss * (period - 1) + l) / period;
+      }
+      if (avgLoss === 0) return 100;
+      const rs = avgGain / avgLoss;
+      return +(100 - 100 / (1 + rs)).toFixed(1);
+    }
+
+    function calcKD(bars, period = 9) {
+      if (bars.length < period) return null;
+      let k = 50, d = 50;
+      let prevK = 50, prevD = 50;
+      for (let i = period - 1; i < bars.length; i++) {
+        prevK = k;
+        prevD = d;
+        const slice = bars.slice(i - period + 1, i + 1);
+        const low9 = Math.min(...slice.map(b => Number(b.min || b.close)));
+        const high9 = Math.max(...slice.map(b => Number(b.max || b.close)));
+        const close = Number(bars[i].close);
+        const rsv = high9 === low9 ? 50 : ((close - low9) / (high9 - low9)) * 100;
+        k = (2 / 3) * k + (1 / 3) * rsv;
+        d = (2 / 3) * d + (1 / 3) * k;
+      }
+      return { k: +k.toFixed(1), d: +d.toFixed(1), prevK: +prevK.toFixed(1), prevD: +prevD.toFixed(1) };
+    }
+
+    function calcBollinger(closes, period = 20) {
+      if (closes.length < period) return null;
+      const slice = closes.slice(-period);
+      const mean = slice.reduce((a, b) => a + b, 0) / period;
+      const variance = slice.reduce((acc, val) => acc + Math.pow(val - mean, 2), 0) / period;
+      const sd = Math.sqrt(variance);
+      const upper = mean + 2 * sd;
+      const lower = mean - 2 * sd;
+      const current = closes[closes.length - 1];
+      const percentB = upper === lower ? 0.5 : (current - lower) / (upper - lower);
+      return { ma20: mean, upper, lower, percentB };
+    }
+
+    function evaluateBuySellSignals() {
+      const bars = fullMergedHistory;
+      if (!bars || bars.length === 0) return;
+
+      const closes = bars.map(b => Number(b.close));
+      const currentPrice = closes[closes.length - 1];
+      const breakdown = [];
+      let score = 50;
+
+      // 1. 趨勢動能理論：MACD + 均線系統
+      const macdObj = calcMACD(closes);
+      const ma5 = latestState.ma5;
+      const ma20 = latestState.ma20;
+      let trendDelta = 0;
+      let trendDesc = '均線與動能中性';
+      if (ma20) {
+        if (currentPrice >= ma20 && (!ma5 || ma5 >= ma20)) {
+          trendDelta += 7;
+          trendDesc = '站穩月線多頭排列';
+        } else if (currentPrice < ma20) {
+          trendDelta -= 7;
+          trendDesc = '股價跌破月線承壓';
+        }
+      }
+      if (macdObj) {
+        if (macdObj.hist > 0 && macdObj.hist >= macdObj.prevHist) {
+          trendDelta += 7;
+          trendDesc += '・MACD紅柱擴大';
+        } else if (macdObj.hist > 0) {
+          trendDelta += 3;
+          trendDesc += '・MACD多方區';
+        } else if (macdObj.hist < 0 && macdObj.hist < macdObj.prevHist) {
+          trendDelta -= 7;
+          trendDesc += '・MACD綠柱擴大';
+        } else {
+          trendDelta -= 3;
+          trendDesc += '・MACD空方整理';
+        }
+      }
+      score += trendDelta;
+      breakdown.push({ name: '1. 趨勢動能 (MACD/月線)', desc: trendDesc, delta: trendDelta });
+
+      // 2. 均值回歸理論：RSI(14)
+      const rsi = calcRSI(closes, 14);
+      let rsiDelta = 0;
+      let rsiDesc = rsi !== null ? `RSI ${rsi}` : '資料不足';
+      if (rsi !== null) {
+        if (rsi <= 30) {
+          rsiDelta = 12;
+          rsiDesc = `RSI ${rsi}・超賣區醞釀反彈`;
+        } else if (rsi <= 45) {
+          rsiDelta = 6;
+          rsiDesc = `RSI ${rsi}・低檔蓄勢偏多`;
+        } else if (rsi >= 75) {
+          rsiDelta = -12;
+          rsiDesc = `RSI ${rsi}・嚴重超買過熱警戒`;
+        } else if (rsi >= 65) {
+          rsiDelta = -6;
+          rsiDesc = `RSI ${rsi}・高檔警戒留意拉回`;
+        } else {
+          rsiDesc = `RSI ${rsi}・中性健康區間`;
+        }
+      }
+      score += rsiDelta;
+      breakdown.push({ name: '2. 均值回歸 (RSI 14)', desc: rsiDesc, delta: rsiDelta });
+
+      // 3. 隨機震盪理論：KD(9,3,3)
+      const kd = calcKD(bars, 9);
+      let kdDelta = 0;
+      let kdDesc = '資料不足';
+      if (kd) {
+        const isGoldenCross = kd.prevK <= kd.prevD && kd.k > kd.d;
+        const isDeathCross = kd.prevK >= kd.prevD && kd.k < kd.d;
+        if (kd.k < 35 && (isGoldenCross || kd.k > kd.d)) {
+          kdDelta = 10;
+          kdDesc = `K${kd.k}/D${kd.d}・低檔黃金交叉轉強`;
+        } else if (kd.k > 75 && (isDeathCross || kd.k < kd.d)) {
+          kdDelta = -10;
+          kdDesc = `K${kd.k}/D${kd.d}・高檔死亡交叉轉弱`;
+        } else if (kd.k > kd.d) {
+          kdDelta = 4;
+          kdDesc = `K${kd.k}/D${kd.d}・短線動能向上`;
+        } else {
+          kdDelta = -4;
+          kdDesc = `K${kd.k}/D${kd.d}・短線動能向下`;
+        }
+      }
+      score += kdDelta;
+      breakdown.push({ name: '3. 隨機轉折 (KD 9,3,3)', desc: kdDesc, delta: kdDelta });
+
+      // 4. 波動率通道理論：布林通道
+      const boll = calcBollinger(closes, 20);
+      let bollDelta = 0;
+      let bollDesc = '資料不足';
+      if (boll) {
+        const pctB = Math.round(boll.percentB * 100);
+        if (boll.percentB <= 0.15) {
+          bollDelta = 8;
+          bollDesc = `通道下緣 (${pctB}%)・貼近支撐買區`;
+        } else if (boll.percentB >= 0.90) {
+          bollDelta = -8;
+          bollDesc = `通道上緣 (${pctB}%)・正乖離過大`;
+        } else if (boll.percentB < 0.45) {
+          bollDelta = 3;
+          bollDesc = `中下軌道 (${pctB}%)・相對低位階`;
+        } else {
+          bollDelta = -2;
+          bollDesc = `中上軌道 (${pctB}%)・相對高位階`;
+        }
+
+        const buyLow = boll.lower.toFixed(1);
+        const buyHigh = boll.ma20.toFixed(1);
+        const sellLow = boll.upper.toFixed(1);
+        const sellHigh = (boll.upper * 1.03).toFixed(1);
+
+        document.getElementById('buy-zone-price').textContent =
+          currentPrice < boll.lower
+            ? `${(boll.lower * 0.97).toFixed(1)} ~ ${buyLow}`
+            : `${buyLow} ~ ${buyHigh}`;
+        document.getElementById('sell-zone-price').textContent = `${sellLow} ~ ${sellHigh}`;
+      }
+      score += bollDelta;
+      breakdown.push({ name: '4. 波動通道 (布林 20,2σ)', desc: bollDesc, delta: bollDelta });
+
+      // 5. 籌碼與量價理論
+      let chipVolDelta = 0;
+      let chipVolDesc = '等待籌碼更新';
+      const instNet = (latestState.foreignLots || 0) + (latestState.trustLots || 0);
+      let volRatio = null;
+      if (bars.length >= 6) {
+        const prev5Vol = bars.slice(-6, -1).reduce((a, b) => a + Number(b.Trading_Volume || 0), 0) / 5;
+        const todayVol = Number(bars[bars.length - 1].Trading_Volume || 0);
+        if (prev5Vol > 0) volRatio = +(todayVol / prev5Vol).toFixed(2);
+      }
+
+      if (latestState.foreignLots !== null || latestState.trustLots !== null) {
+        if (instNet > 0) {
+          chipVolDelta += 5;
+          chipVolDesc = `外資投信合買 +${instNet.toLocaleString()}張`;
+        } else if (instNet < 0) {
+          chipVolDelta -= 5;
+          chipVolDesc = `外資投信合賣 ${instNet.toLocaleString()}張`;
+        } else {
+          chipVolDesc = '法人買賣超持平';
+        }
+      }
+      if (volRatio !== null) {
+        const prevClose = bars.length >= 2 ? Number(bars[bars.length - 2].close) : currentPrice;
+        if (volRatio >= 1.2 && currentPrice >= prevClose) {
+          chipVolDelta += 3;
+          chipVolDesc += `・量增價漲(${volRatio}x)`;
+        } else if (volRatio >= 1.3 && currentPrice < prevClose) {
+          chipVolDelta -= 3;
+          chipVolDesc += `・帶量下殺(${volRatio}x)`;
+        } else {
+          chipVolDesc += `・量比 ${volRatio}x`;
+        }
+      }
+      score += chipVolDelta;
+      breakdown.push({ name: '5. 籌碼量價 (法人/量比)', desc: chipVolDesc, delta: chipVolDelta });
+
+      score = Math.max(0, Math.min(100, Math.round(score)));
+      renderBuySellCard(score, breakdown);
+    }
+
+    function renderBuySellCard(score, breakdown) {
+      document.getElementById('signal-score-text').textContent = `綜合得分：${score} / 100`;
+      document.getElementById('signal-pointer').style.left = `${score}%`;
+
+      const boxEl = document.getElementById('signal-verdict-box');
+      const titleEl = document.getElementById('signal-verdict-title');
+      const badgeEl = document.getElementById('signal-verdict-badge');
+
+      if (score >= 72) {
+        boxEl.className = 'bg-emerald-950/50 border border-emerald-500/50 rounded-xl p-3 mb-3 flex items-center justify-between';
+        titleEl.className = 'text-base font-extrabold text-emerald-300 mt-0.5';
+        titleEl.textContent = '🟢 積極好買點（多指標共振）';
+        badgeEl.className = 'px-3 py-1.5 rounded-lg text-xs font-extrabold bg-emerald-500 text-slate-950';
+      } else if (score >= 58) {
+        boxEl.className = 'bg-emerald-950/30 border border-emerald-700/50 rounded-xl p-3 mb-3 flex items-center justify-between';
+        titleEl.className = 'text-base font-extrabold text-emerald-400 mt-0.5';
+        titleEl.textContent = '🟢 偏多可分批布局';
+        badgeEl.className = 'px-3 py-1.5 rounded-lg text-xs font-extrabold bg-emerald-500/20 text-emerald-300 border border-emerald-500/40';
+      } else if (score >= 43) {
+        boxEl.className = 'bg-slate-900/80 border border-slate-700 rounded-xl p-3 mb-3 flex items-center justify-between';
+        titleEl.className = 'text-base font-extrabold text-amber-300 mt-0.5';
+        titleEl.textContent = '⚪ 多空拉鋸・觀望為主';
+        badgeEl.className = 'px-3 py-1.5 rounded-lg text-xs font-extrabold bg-amber-500/20 text-amber-300 border border-amber-500/40';
+      } else if (score >= 29) {
+        boxEl.className = 'bg-red-950/30 border border-red-700/50 rounded-xl p-3 mb-3 flex items-center justify-between';
+        titleEl.className = 'text-base font-extrabold text-red-400 mt-0.5';
+        titleEl.textContent = '🔴 偏空警戒・宜分批調節';
+        badgeEl.className = 'px-3 py-1.5 rounded-lg text-xs font-extrabold bg-red-500/20 text-red-300 border border-red-500/40';
+      } else {
+        boxEl.className = 'bg-red-950/50 border border-red-500/50 rounded-xl p-3 mb-3 flex items-center justify-between';
+        titleEl.className = 'text-base font-extrabold text-red-300 mt-0.5';
+        titleEl.textContent = '🔴 明確好賣點（過熱/破線）';
+        badgeEl.className = 'px-3 py-1.5 rounded-lg text-xs font-extrabold bg-red-500 text-white';
+      }
+      badgeEl.textContent = `${score} 分`;
+
+      const breakdownEl = document.getElementById('algo-breakdown');
+      breakdownEl.innerHTML = breakdown.map(item => {
+        let tagClass = 'text-slate-400 bg-slate-800';
+        let deltaText = '0';
+        if (item.delta > 0) {
+          tagClass = 'text-emerald-300 bg-emerald-500/20';
+          deltaText = `+${item.delta}`;
+        } else if (item.delta < 0) {
+          tagClass = 'text-red-300 bg-red-500/20';
+          deltaText = `${item.delta}`;
+        }
+        return `
+          <div class="flex items-center justify-between bg-slate-900/50 px-2.5 py-2 rounded-lg">
+            <div class="pr-2">
+              <div class="font-semibold text-slate-200">${item.name}</div>
+              <div class="text-[11px] text-slate-400 mt-0.5">${item.desc}</div>
+            </div>
+            <span class="shrink-0 px-2 py-0.5 rounded text-[11px] font-bold ${tagClass}">${deltaText}</span>
+          </div>
+        `;
+      }).join('');
+    }
+
+    async function loadChipData(stockId) {
+      document.getElementById('chip-date').textContent = '更新中...';
+      const pastDate = new Date();
+      pastDate.setDate(pastDate.getDate() - 14);
+      const startDate = pastDate.toISOString().split('T')[0];
+
+      const url = `https://api.finmindtrade.com/api/v4/data?dataset=TaiwanStockInstitutionalInvestorsBuySell&data_id=${stockId}&start_date=${startDate}`;
+
+      try {
+        const json = await fetchJsonHardTimeout(url, 4500);
+        if (!json || json.status !== 200 || !Array.isArray(json.data) || json.data.length === 0) {
+          document.getElementById('chip-date').textContent = '無法人資料';
+          ['chip-foreign', 'chip-trust', 'chip-dealer'].forEach(id => {
+            document.getElementById(id).textContent = '--';
+            document.getElementById(id).className = 'font-bold text-sm text-slate-400';
+          });
+          return;
+        }
+
+        const latestDate = json.data[json.data.length - 1].date;
+        const dayRecords = json.data.filter(d => d.date === latestDate);
+        document.getElementById('chip-date').textContent = `${latestDate} 盤後 (張)`;
+
+        let foreignNet = 0, trustNet = 0, dealerNet = 0;
+        dayRecords.forEach(item => {
+          const net = Number(item.buy || 0) - Number(item.sell || 0);
+          if (item.name.includes('Foreign')) foreignNet += net;
+          else if (item.name.includes('Investment_Trust')) trustNet += net;
+          else if (item.name.includes('Dealer')) dealerNet += net;
+        });
+
+        latestState.foreignLots = Math.round(foreignNet / 1000);
+        latestState.trustLots = Math.round(trustNet / 1000);
+
+        formatChipValue('chip-foreign', latestState.foreignLots);
+        formatChipValue('chip-trust', latestState.trustLots);
+        formatChipValue('chip-dealer', Math.round(dealerNet / 1000));
+      } catch (e) {
+        document.getElementById('chip-date').textContent = '暫無資料';
+      }
+    }
+
+    async function loadValuationData(stockId) {
+      const pastDate = new Date();
+      pastDate.setDate(pastDate.getDate() - 14);
+      const startDate = pastDate.toISOString().split('T')[0];
+      const url = `https://api.finmindtrade.com/api/v4/data?dataset=TaiwanStockPER&data_id=${stockId}&start_date=${startDate}`;
+
+      try {
+        const json = await fetchJsonHardTimeout(url, 4500);
+        if (json && json.status === 200 && Array.isArray(json.data) && json.data.length > 0) {
+          const latest = json.data[json.data.length - 1];
+          latestState.pe = latest.PER;
+          latestState.yieldRate = latest.dividend_yield;
+
+          document.getElementById('val-pe').textContent = latest.PER > 0 ? `${latest.PER} 倍` : '--';
+          document.getElementById('val-yield').textContent = latest.dividend_yield > 0 ? `${latest.dividend_yield}%` : '--';
+          document.getElementById('val-pb').textContent = latest.PBR > 0 ? `${latest.PBR} 倍` : '--';
+        } else {
+          document.getElementById('val-pe').textContent = '--';
+          document.getElementById('val-yield').textContent = '--';
+          document.getElementById('val-pb').textContent = '--';
+        }
+      } catch (e) {}
+    }
+
+    function formatChipValue(elementId, lots) {
+      const el = document.getElementById(elementId);
+      if (lots > 0) {
+        el.textContent = `+${lots.toLocaleString()}`;
+        el.className = 'font-bold text-sm text-red-400';
+      } else if (lots < 0) {
+        el.textContent = `${lots.toLocaleString()}`;
+        el.className = 'font-bold text-sm text-emerald-400';
+      } else {
+        el.textContent = '0';
+        el.className = 'font-bold text-sm text-slate-300';
+      }
+    }
+
+    function renderChart(fullData) {
+      if (typeof Chart === 'undefined') return;
+      const allCloses = fullData.map(d => Number(d.close));
+      const fullMa5 = allCloses.map((_, idx, arr) => {
+        if (idx < 4) return null;
+        return +(arr.slice(idx - 4, idx + 1).reduce((a, b) => a + b, 0) / 5).toFixed(2);
+      });
+      const fullMa20 = allCloses.map((_, idx, arr) => {
+        if (idx < 19) return null;
+        return +(arr.slice(idx - 19, idx + 1).reduce((a, b) => a + b, 0) / 20).toFixed(2);
+      });
+
+      const displayCount = 30;
+      const slicedData = fullData.slice(-displayCount);
+      const labels = slicedData.map(d => String(d.date).slice(5));
+      const closes = allCloses.slice(-displayCount);
+      const ma5 = fullMa5.slice(-displayCount);
+      const ma20 = fullMa20.slice(-displayCount);
+
+      const ctx = document.getElementById('priceChart').getContext('2d');
+      if (chartInstance) chartInstance.destroy();
+
+      chartInstance = new Chart(ctx, {
+        type: 'line',
+        data: {
+          labels,
+          datasets: [
+            {
+              label: '價格',
+              data: closes,
+              borderColor: '#60a5fa',
+              backgroundColor: 'rgba(96, 165, 250, 0.12)',
+              borderWidth: 2,
+              pointRadius: 2,
+              fill: true,
+              tension: 0.2
+            },
+            {
+              label: '5日線',
+              data: ma5,
+              borderColor: '#fbbf24',
+              borderWidth: 1.5,
+              borderDash: [4, 4],
+              pointRadius: 0,
+              tension: 0.2
+            },
+            {
+              label: '20日線',
+              data: ma20,
+              borderColor: '#c084fc',
+              borderWidth: 1.5,
+              pointRadius: 0,
+              tension: 0.2
+            }
+          ]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          interaction: { mode: 'index', intersect: false },
+          plugins: { legend: { display: false } },
+          scales: {
+            x: {
+              ticks: { color: '#94a3b8', maxTicksLimit: 6, font: { size: 10 } },
+              grid: { display: false }
+            },
+            y: {
+              ticks: { color: '#94a3b8', font: { size: 10 } },
+              grid: { color: 'rgba(148, 163, 184, 0.1)' }
+            }
+          }
+        }
+      });
+    }
+
+    function buildDataSignals() {
+      const signals = [];
+      const { price, ma5, ma20, foreignLots, trustLots, pe, yieldRate } = latestState;
+
+      if (price && ma5) {
+        if (price >= ma5) {
+          signals.push({
+            sentiment: 'good',
+            source: '技術面指標',
+            timeStr: '即時診斷',
+            title: `短線動能偏多：目前股價 (${price}) 站穩 5 日均線 (${ma5}) 之上`,
+            link: null
+          });
+        } else {
+          signals.push({
+            sentiment: 'bad',
+            source: '技術面指標',
+            timeStr: '即時診斷',
+            title: `短線轉弱警訊：目前股價 (${price}) 跌破 5 日均線 (${ma5}) 支撐`,
+            link: null
+          });
+        }
+      }
+
+      if (price && ma20) {
+        if (price >= ma20) {
+          signals.push({
+            sentiment: 'good',
+            source: '中期生命線',
+            timeStr: '即時診斷',
+            title: `中期趨勢看多：股價守穩月線 MA20 (${ma20}) 之上，波段支撐有效`,
+            link: null
+          });
+        } else {
+          signals.push({
+            sentiment: 'bad',
+            source: '中期生命線',
+            timeStr: '即時診斷',
+            title: `中期趨勢轉弱：股價位於月線 MA20 (${ma20}) 之下，上方存在反壓`,
+            link: null
+          });
+        }
+      }
+
+      if (foreignLots !== null) {
+        if (foreignLots > 0) {
+          signals.push({
+            sentiment: 'good',
+            source: '籌碼面指標',
+            timeStr: '最新盤後',
+            title: `外資偏多操作：單日買超 ${foreignLots.toLocaleString()} 張，資金呈現淨流入`,
+            link: null
+          });
+        } else if (foreignLots < 0) {
+          signals.push({
+            sentiment: 'bad',
+            source: '籌碼面指標',
+            timeStr: '最新盤後',
+            title: `外資調節賣壓：單日賣超 ${Math.abs(foreignLots).toLocaleString()} 張，需留意籌碼鬆動`,
+            link: null
+          });
+        }
+      }
+
+      if (trustLots !== null && trustLots !== 0) {
+        if (trustLots > 0) {
+          signals.push({
+            sentiment: 'good',
+            source: '籌碼面指標',
+            timeStr: '最新盤後',
+            title: `投信法人加碼：單日買超 ${trustLots.toLocaleString()} 張，內資作帳力道支撐`,
+            link: null
+          });
+        } else {
+          signals.push({
+            sentiment: 'bad',
+            source: '籌碼面指標',
+            timeStr: '最新盤後',
+            title: `投信法人減碼：單日賣超 ${Math.abs(trustLots).toLocaleString()} 張`,
+            link: null
+          });
+        }
+      }
+
+      if (yieldRate && yieldRate >= 4.0) {
+        signals.push({
+          sentiment: 'good',
+          source: '基本面估值',
+          timeStr: '最新財報',
+          title: `具備高殖利率保護：目前現金殖利率達 ${yieldRate}%，下檔具防禦支撐`,
+          link: null
+        });
+      }
+
+      if (pe && pe > 35) {
+        signals.push({
+          sentiment: 'bad',
+          source: '基本面估值',
+          timeStr: '最新財報',
+          title: `估值處於高檔區：目前本益比達 ${pe} 倍，若營收未跟上易有震盪風險`,
+          link: null
+        });
+      }
+
+      const existingNews = radarItems.filter(item => item.link !== null);
+      radarItems = [...signals, ...existingNews];
+    }
+
+    function classifySentiment(title) {
+      let goodScore = 0, badScore = 0;
+      GOOD_KEYWORDS.forEach(kw => { if (title.includes(kw)) goodScore++; });
+      BAD_KEYWORDS.forEach(kw => { if (title.includes(kw)) badScore++; });
+      if (goodScore > badScore) return 'good';
+      if (badScore > goodScore) return 'bad';
+      return 'neutral';
+    }
+
+    async function loadYahooNews(stockId) {
+      try {
+        const stockRss = `https://tw.stock.yahoo.com/rss?s=${stockId}`;
+        let json = await fetchJsonHardTimeout(`https://api.rss2json.com/v1/api.json?rss_url=${encodeURIComponent(stockRss)}`, 3500);
+
+        if (!json || json.status !== 'ok' || !json.items || json.items.length === 0) {
+          const marketRss = `https://tw.stock.yahoo.com/rss?category=tw-market`;
+          json = await fetchJsonHardTimeout(`https://api.rss2json.com/v1/api.json?rss_url=${encodeURIComponent(marketRss)}`, 3500);
+        }
+
+        if (json && json.status === 'ok' && Array.isArray(json.items)) {
+          const newsCards = json.items.slice(0, 12).map(item => {
+            const title = (item.title || '').trim();
+            let timeStr = '';
+            if (item.pubDate) {
+              const d = new Date(item.pubDate.replace(' ', 'T') + 'Z');
+              if (!isNaN(d)) {
+                timeStr = `${(d.getMonth() + 1).toString().padStart(2, '0')}/${d.getDate().toString().padStart(2, '0')} ${d.getHours().toString().padStart(2, '0')}:${d.getMinutes().toString().padStart(2, '0')}`;
+              }
+            }
+            return {
+              sentiment: classifySentiment(title),
+              source: 'Yahoo股市',
+              timeStr,
+              title,
+              link: item.link
+            };
+          });
+
+          const baseSignals = radarItems.filter(item => item.link === null);
+          radarItems = [...baseSignals, ...newsCards];
+          renderRadar();
+        }
+      } catch (e) {}
+    }
+
+    function filterItems(type) {
+      currentFilter = type;
+      ['all', 'good', 'bad'].forEach(t => {
+        const btn = document.getElementById(`tab-${t}`);
+        if (t === type) {
+          btn.classList.add('bg-slate-700', 'font-bold');
+          if (t === 'all') btn.classList.add('text-white');
+        } else {
+          btn.classList.remove('bg-slate-700', 'font-bold');
+          if (t === 'all') btn.classList.remove('text-white');
+        }
+      });
+      renderRadar();
+    }
+
+    function renderRadar() {
+      const total = radarItems.length;
+      const goodCount = radarItems.filter(n => n.sentiment === 'good').length;
+      const badCount = radarItems.filter(n => n.sentiment === 'bad').length;
+      const neutralCount = total - goodCount - badCount;
+
+      document.getElementById('count-all').textContent = total;
+      document.getElementById('count-good').textContent = goodCount;
+      document.getElementById('count-bad').textContent = badCount;
+
+      if (total > 0) {
+        document.getElementById('bar-good').style.width = `${(goodCount / total) * 100}%`;
+        document.getElementById('bar-neutral').style.width = `${(neutralCount / total) * 100}%`;
+        document.getElementById('bar-bad').style.width = `${(badCount / total) * 100}%`;
+        document.getElementById('radar-summary').textContent = `好消息 ${goodCount} 則 ・ 壞消息 ${badCount} 則`;
+      } else {
+        document.getElementById('radar-summary').textContent = '無最新訊息';
+      }
+
+      const listEl = document.getElementById('radar-list');
+      const filtered = currentFilter === 'all' 
+        ? radarItems 
+        : radarItems.filter(n => n.sentiment === currentFilter);
+
+      if (filtered.length === 0) {
+        listEl.innerHTML = '<div class="text-center text-xs text-slate-400 py-6">此分類目前沒有相關訊息</div>';
+        return;
+      }
+
+      listEl.innerHTML = filtered.map(item => {
+        let badgeHtml = '<span class="px-2 py-0.5 rounded text-[10px] font-semibold bg-slate-700 text-slate-300">一般動態</span>';
+        let borderClass = 'border-slate-700/60';
+
+        if (item.sentiment === 'good') {
+          badgeHtml = '<span class="px-2 py-0.5 rounded text-[10px] font-semibold bg-red-500/20 text-red-400 border border-red-500/30">🔥 好消息</span>';
+          borderClass = 'border-red-900/50';
+        } else if (item.sentiment === 'bad') {
+          badgeHtml = '<span class="px-2 py-0.5 rounded text-[10px] font-semibold bg-emerald-500/20 text-emerald-400 border border-emerald-500/30">❄️ 壞消息</span>';
+          borderClass = 'border-emerald-900/50';
+        }
+
+        const innerHtml = `
+          <div class="flex items-center justify-between mb-1.5">
+            ${badgeHtml}
+            <span class="text-[11px] text-slate-400">${item.source} ・ ${item.timeStr}</span>
+          </div>
+          <h3 class="text-xs font-medium text-slate-100 leading-relaxed">${item.title}</h3>
+        `;
+
+        if (item.link) {
+          return `<a href="${item.link}" target="_blank" rel="noopener noreferrer" class="block bg-slate-900/70 hover:bg-slate-900 active:scale-[0.99] border ${borderClass} rounded-xl p-3 transition">${innerHtml}</a>`;
+        }
+        return `<div class="bg-slate-900/70 border ${borderClass} rounded-xl p-3">${innerHtml}</div>`;
+      }).join('');
+    }
+
+    refreshAll();
+  </script>
+</body>
+</html>

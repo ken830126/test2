@@ -22,7 +22,10 @@
     <!-- 頂部標題與狀態 -->
     <header class="flex items-center justify-between pt-1">
       <div>
-        <h1 class="text-xl font-bold tracking-wide text-white">📈 個人股市儀表板</h1>
+        <div class="flex items-center gap-2">
+          <h1 class="text-xl font-bold tracking-wide text-white">📈 個人股市儀表板</h1>
+          <span id="quote-badge" class="hidden px-2 py-0.5 text-[10px] font-bold rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-500/40">即時報價</span>
+        </div>
         <p id="update-time" class="text-xs text-slate-400 mt-0.5">資料載入中...</p>
       </div>
       <button onclick="refreshAll()" class="bg-slate-800 hover:bg-slate-700 active:scale-95 text-slate-200 text-xs px-3 py-2 rounded-lg border border-slate-700 transition">
@@ -63,7 +66,7 @@
       <div class="flex justify-between items-start">
         <div>
           <span id="stock-title" class="text-lg font-bold text-white">2330 台積電</span>
-          <span id="trade-date" class="block text-xs text-slate-400 mt-0.5">資料日期：--</span>
+          <span id="trade-date" class="block text-xs text-slate-400 mt-0.5">資料時間：--</span>
         </div>
         <div class="text-right">
           <div id="close-price" class="text-3xl font-extrabold tracking-tight">--</div>
@@ -107,591 +110,50 @@
       </div>
     </section>
 
-    <!-- 2. 三大法人籌碼動向 -->
-    <section class="bg-slate-800/80 border border-slate-700/80 rounded-2xl p-4 shadow-lg">
+    <!-- 2. 五大理論綜合買賣點決策卡 (NEW) -->
+    <section class="bg-slate-800/90 border border-slate-700 rounded-2xl p-4 shadow-lg">
       <div class="flex items-center justify-between mb-2.5">
-        <h2 class="text-sm font-semibold text-slate-200">🏦 三大法人籌碼動向</h2>
-        <span id="chip-date" class="text-[11px] text-slate-400">載入中...</span>
+        <h2 class="text-sm font-bold text-white">🎯 五大理論買賣點綜合評估</h2>
+        <span id="signal-score-text" class="text-xs font-extrabold text-slate-300">計算中...</span>
       </div>
-      <div class="grid grid-cols-3 gap-2 text-center text-xs">
-        <div class="bg-slate-900/70 p-2.5 rounded-xl border border-slate-700/50">
-          <div class="text-slate-400 mb-1">外資</div>
-          <div id="chip-foreign" class="font-bold text-sm text-slate-200">--</div>
+
+      <!-- 綜合判決橫幅 -->
+      <div id="signal-verdict-box" class="bg-slate-900/80 border border-slate-700 rounded-xl p-3 mb-3 flex items-center justify-between">
+        <div>
+          <div class="text-[11px] text-slate-400">量化演算法建議</div>
+          <div id="signal-verdict-title" class="text-base font-extrabold text-slate-200 mt-0.5">數據分析中...</div>
         </div>
-        <div class="bg-slate-900/70 p-2.5 rounded-xl border border-slate-700/50">
-          <div class="text-slate-400 mb-1">投信</div>
-          <div id="chip-trust" class="font-bold text-sm text-slate-200">--</div>
-        </div>
-        <div class="bg-slate-900/70 p-2.5 rounded-xl border border-slate-700/50">
-          <div class="text-slate-400 mb-1">自營商</div>
-          <div id="chip-dealer" class="font-bold text-sm text-slate-200">--</div>
+        <div id="signal-verdict-badge" class="px-3 py-1.5 rounded-lg text-xs font-bold bg-slate-800 text-slate-300">
+          -- 分
         </div>
       </div>
-    </section>
 
-    <!-- 3. 走勢圖卡片 -->
-    <section class="bg-slate-800/80 border border-slate-700/80 rounded-2xl p-4 shadow-lg">
-      <div class="flex items-center justify-between mb-3">
-        <h2 class="text-sm font-semibold text-slate-200">近 30 日收盤價與 5 日均線</h2>
-        <div class="flex items-center gap-3 text-[11px] text-slate-400">
-          <span class="flex items-center gap-1"><span class="w-2.5 h-0.5 bg-blue-400 inline-block"></span>收盤</span>
-          <span class="flex items-center gap-1"><span class="w-2.5 h-0.5 bg-amber-400 inline-block"></span>MA5</span>
+      <!-- 買賣點能量計量條 (0=強賣 ~ 100=強買) -->
+      <div class="mb-3">
+        <div class="flex justify-between text-[10px] text-slate-400 mb-1">
+          <span>🔴 賣出區 (0)</span>
+          <span>⚪ 觀望 (50)</span>
+          <span>🟢 買進區 (100)</span>
+        </div>
+        <div class="w-full h-2.5 bg-gradient-to-r from-red-500 via-amber-400 to-emerald-500 rounded-full relative">
+          <div id="signal-pointer" class="w-3.5 h-3.5 bg-white border-2 border-slate-900 rounded-full shadow absolute -top-0.5 transition-all duration-500" style="left: 50%; transform: translateX(-50%);"></div>
         </div>
       </div>
-      <div class="relative h-52 w-full">
-        <canvas id="priceChart"></canvas>
-      </div>
-    </section>
 
-    <!-- 4. 多空消息與訊號雷達（好消息 / 壞消息） -->
-    <section class="bg-slate-800/80 border border-slate-700/80 rounded-2xl p-4 shadow-lg">
-      <div class="flex items-center justify-between mb-2">
-        <h2 class="text-sm font-semibold text-slate-200">🧭 多空消息與訊號雷達</h2>
-        <span id="radar-summary" class="text-[11px] text-slate-400">彙整中...</span>
-      </div>
-
-      <!-- 多空比例條 -->
-      <div class="w-full h-2 bg-slate-700 rounded-full overflow-hidden flex mb-3">
-        <div id="bar-good" class="bg-red-500 transition-all duration-500" style="width: 50%"></div>
-        <div id="bar-neutral" class="bg-slate-500 transition-all duration-500" style="width: 0%"></div>
-        <div id="bar-bad" class="bg-emerald-500 transition-all duration-500" style="width: 50%"></div>
+      <!-- 理想買點 / 賣點參考價位區間 -->
+      <div class="grid grid-cols-2 gap-2.5 mb-3 text-xs">
+        <div class="bg-emerald-950/40 border border-emerald-800/60 p-2.5 rounded-xl">
+          <div class="text-[11px] text-emerald-300 font-semibold mb-0.5">🟢 理想買點支撐區</div>
+          <div id="buy-zone-price" class="text-sm font-extrabold text-white">--</div>
+          <div class="text-[10px] text-slate-400 mt-0.5">布林下軌 ～ 月線支撐</div>
+        </div>
+        <div class="bg-red-950/40 border border-red-800/60 p-2.5 rounded-xl">
+          <div class="text-[11px] text-red-300 font-semibold mb-0.5">🔴 理想賣點壓力區</div>
+          <div id="sell-zone-price" class="text-sm font-extrabold text-white">--</div>
+          <div class="text-[10px] text-slate-400 mt-0.5">布林上軌 ～ 過熱警戒</div>
+        </div>
       </div>
 
-      <!-- 分類切換按鈕 -->
-      <div class="grid grid-cols-3 gap-1.5 bg-slate-900/80 p-1 rounded-xl mb-3 text-xs font-medium">
-        <button onclick="filterItems('all')" id="tab-all" class="py-1.5 rounded-lg bg-slate-700 text-white font-bold transition">
-          全部 (<span id="count-all">0</span>)
-        </button>
-        <button onclick="filterItems('good')" id="tab-good" class="py-1.5 rounded-lg text-red-400 hover:bg-slate-800 transition">
-          🔥 好消息 (<span id="count-good">0</span>)
-        </button>
-        <button onclick="filterItems('bad')" id="tab-bad" class="py-1.5 rounded-lg text-emerald-400 hover:bg-slate-800 transition">
-          ❄️ 壞消息 (<span id="count-bad">0</span>)
-        </button>
-      </div>
-
-      <!-- 消息列表容器 -->
-      <div id="radar-list" class="space-y-2.5 max-h-96 overflow-y-auto pr-0.5">
-        <div class="text-center text-xs text-slate-400 py-6">正在分析技術面、籌碼面與新聞...</div>
-      </div>
-    </section>
-
-  </div>
-
-  <script>
-    let currentStockId = '2330';
-    let currentStockName = '台積電';
-    let chartInstance = null;
-    let radarItems = [];
-    let currentFilter = 'all';
-
-    // 暫存最新指標用來產生客觀利多/利空訊號
-    let latestState = { price: null, ma5: null, foreignLots: null, trustLots: null, pe: null, yieldRate: null };
-
-    const stockNames = {
-      '2330': '台積電', '0050': '元大台灣50', '0056': '元大高股息',
-      '00878': '國泰永續高股息', '00919': '群益台灣精選高息', '2317': '鴻海',
-      '2454': '聯發科', '2308': '台達電', '2881': '富邦金', '2882': '國泰金',
-      '2603': '長榮', '3231': '緯創', '2382': '廣達', '3008': '大立光'
-    };
-
-    const GOOD_KEYWORDS = [
-      '大漲', '飆漲', '創新高', '新高', '成長', '暴增', '激增', '買超', '訂單',
-      '擴產', '調升', '目標價', '優於預期', '配息', '填息', '突破', '利多',
-      '轉盈', '熱銷', '受惠', '領漲', '強勢', '紅盤', '獲利', '翻倍', '看好',
-      '旺季', '滿載', '噴出', '點火', '加碼', '走高', '反彈', '揚升', '搶手', '創高'
-    ];
-
-    const BAD_KEYWORDS = [
-      '大跌', '重挫', '暴跌', '破底', '新低', '衰退', '下滑', '虧損', '賣超',
-      '砍單', '下修', '示警', '利空', '疲軟', '縮水', '罰款', '延後', '不如預期',
-      '跳水', '慘跌', '賣壓', '恐慌', '裁員', '停工', '變數', '跌破', '走弱',
-      '保守', '承壓', '警訊', '調節', '提款', '拉回', '修正', '震盪', '疲弱', '下挫', '翻黑'
-    ];
-
-    // 附帶逾時保護的 fetch 工具（預設 5 秒自動中斷，防止瀏覽器卡死）
-    async function fetchWithTimeout(url, timeoutMs = 5000) {
-      const controller = new AbortController();
-      const timer = setTimeout(() => controller.abort(), timeoutMs);
-      try {
-        const res = await fetch(url, { signal: controller.signal });
-        return await res.json();
-      } finally {
-        clearTimeout(timer);
-      }
-    }
-
-    function selectStock(id, name) {
-      currentStockId = id;
-      currentStockName = name || stockNames[id] || '';
-      
-      document.querySelectorAll('.watch-btn').forEach(btn => {
-        if (btn.dataset.id === id) {
-          btn.className = 'watch-btn shrink-0 px-3 py-1.5 rounded-lg text-xs font-medium bg-blue-600 text-white';
-        } else {
-          btn.className = 'watch-btn shrink-0 px-3 py-1.5 rounded-lg text-xs font-medium bg-slate-800 text-slate-300 border border-slate-700';
-        }
-      });
-
-      refreshAll();
-    }
-
-    function handleSearch() {
-      const input = document.getElementById('stock-input').value.trim();
-      if (!input) return;
-      selectStock(input, stockNames[input] || '');
-    }
-
-    document.getElementById('stock-input').addEventListener('keypress', function(e) {
-      if (e.key === 'Enter') handleSearch();
-    });
-
-    async function refreshAll() {
-      latestState = { price: null, ma5: null, foreignLots: null, trustLots: null, pe: null, yieldRate: null };
-      radarItems = [];
-      document.getElementById('radar-list').innerHTML = '<div class="text-center text-xs text-slate-400 py-6">正在分析技術面、籌碼面與新聞...</div>';
-
-      // 依序執行核心數據抓取，避免同時發送過多請求被伺服器限流
-      await loadStockData(currentStockId);
-      await Promise.all([
-        loadChipData(currentStockId),
-        loadValuationData(currentStockId)
-      ]);
-      
-      // 先產生技術面與籌碼面的好/壞消息診斷
-      buildDataSignals();
-      renderRadar();
-
-      // 非同步載入 Yahoo 股市新聞，不阻塞主畫面
-      loadYahooNews(currentStockId);
-    }
-
-    // 1. 抓取股價歷史資料
-    async function loadStockData(stockId) {
-      const errorBox = document.getElementById('error-box');
-      errorBox.classList.add('hidden');
-      document.getElementById('update-time').textContent = '資料更新中...';
-
-      const pastDate = new Date();
-      pastDate.setDate(pastDate.getDate() - 50);
-      const startDate = pastDate.toISOString().split('T')[0];
-
-      const url = `https://api.finmindtrade.com/api/v4/data?dataset=TaiwanStockPrice&data_id=${stockId}&start_date=${startDate}`;
-
-      try {
-        const json = await fetchWithTimeout(url, 6000);
-        if (json.status !== 200 || !json.data || json.data.length === 0) {
-          throw new Error(`找不到代號「${stockId}」的資料，請確認代號是否正確或稍後再試。`);
-        }
-
-        const recentData = json.data.slice(-30);
-        const latest = recentData[recentData.length - 1];
-
-        // 計算最新 MA5
-        if (recentData.length >= 5) {
-          const sum5 = recentData.slice(-5).reduce((acc, d) => acc + d.close, 0);
-          latestState.ma5 = +(sum5 / 5).toFixed(2);
-        }
-        latestState.price = latest.close;
-
-        renderMetrics(stockId, latest);
-        renderChart(recentData);
-
-        const now = new Date();
-        document.getElementById('update-time').textContent = `畫面更新：${now.getHours().toString().padStart(2, '0')}:${now.getMinutes().toString().padStart(2, '0')}`;
-      } catch (err) {
-        errorBox.textContent = err.name === 'AbortError' ? '連線逾時，請按「重新整理」再試一次。' : (err.message || '資料抓取失敗。');
-        errorBox.classList.remove('hidden');
-        document.getElementById('update-time').textContent = '更新失敗';
-      }
-    }
-
-    function renderMetrics(stockId, latest) {
-      const displayTitle = currentStockName ? `${stockId} ${currentStockName}` : `${stockId}`;
-      document.getElementById('stock-title').textContent = displayTitle;
-      document.getElementById('trade-date').textContent = `資料日期：${latest.date}`;
-      
-      const closeEl = document.getElementById('close-price');
-      const changeEl = document.getElementById('price-change');
-      closeEl.textContent = latest.close.toLocaleString();
-      
-      const prevClose = latest.close - latest.spread;
-      const pct = prevClose !== 0 ? ((latest.spread / prevClose) * 100).toFixed(2) : '0.00';
-      
-      if (latest.spread > 0) {
-        closeEl.className = 'text-3xl font-extrabold tracking-tight text-red-400';
-        changeEl.className = 'text-sm font-semibold mt-0.5 text-red-400';
-        changeEl.textContent = `▲ +${latest.spread} (+${pct}%)`;
-      } else if (latest.spread < 0) {
-        closeEl.className = 'text-3xl font-extrabold tracking-tight text-green-400';
-        changeEl.className = 'text-sm font-semibold mt-0.5 text-green-400';
-        changeEl.textContent = `▼ ${latest.spread} (${pct}%)`;
-      } else {
-        closeEl.className = 'text-3xl font-extrabold tracking-tight text-slate-200';
-        changeEl.className = 'text-sm font-semibold mt-0.5 text-slate-400';
-        changeEl.textContent = `0.00 (0.00%)`;
-      }
-
-      document.getElementById('open-price').textContent = latest.open.toLocaleString();
-      document.getElementById('high-price').textContent = latest.max.toLocaleString();
-      document.getElementById('low-price').textContent = latest.min.toLocaleString();
-      const lots = Math.round(latest.Trading_Volume / 1000).toLocaleString();
-      document.getElementById('volume').textContent = `${lots} 張`;
-    }
-
-    // 2. 抓取三大法人買賣超
-    async function loadChipData(stockId) {
-      document.getElementById('chip-date').textContent = '更新中...';
-      const pastDate = new Date();
-      pastDate.setDate(pastDate.getDate() - 14);
-      const startDate = pastDate.toISOString().split('T')[0];
-
-      const url = `https://api.finmindtrade.com/api/v4/data?dataset=TaiwanStockInstitutionalInvestorsBuySell&data_id=${stockId}&start_date=${startDate}`;
-
-      try {
-        const json = await fetchWithTimeout(url, 5000);
-        if (json.status !== 200 || !json.data || json.data.length === 0) {
-          document.getElementById('chip-date').textContent = '無法人資料';
-          ['chip-foreign', 'chip-trust', 'chip-dealer'].forEach(id => {
-            document.getElementById(id).textContent = '--';
-            document.getElementById(id).className = 'font-bold text-sm text-slate-400';
-          });
-          return;
-        }
-
-        const latestDate = json.data[json.data.length - 1].date;
-        const dayRecords = json.data.filter(d => d.date === latestDate);
-        document.getElementById('chip-date').textContent = `${latestDate} (張)`;
-
-        let foreignNet = 0, trustNet = 0, dealerNet = 0;
-        dayRecords.forEach(item => {
-          const net = item.buy - item.sell;
-          if (item.name.includes('Foreign')) foreignNet += net;
-          else if (item.name.includes('Investment_Trust')) trustNet += net;
-          else if (item.name.includes('Dealer')) dealerNet += net;
-        });
-
-        latestState.foreignLots = Math.round(foreignNet / 1000);
-        latestState.trustLots = Math.round(trustNet / 1000);
-
-        formatChipValue('chip-foreign', latestState.foreignLots);
-        formatChipValue('chip-trust', latestState.trustLots);
-        formatChipValue('chip-dealer', Math.round(dealerNet / 1000));
-      } catch (e) {
-        document.getElementById('chip-date').textContent = '暫無資料';
-      }
-    }
-
-    // 3. 抓取本益比、殖利率、股價淨值比
-    async function loadValuationData(stockId) {
-      const pastDate = new Date();
-      pastDate.setDate(pastDate.getDate() - 14);
-      const startDate = pastDate.toISOString().split('T')[0];
-      const url = `https://api.finmindtrade.com/api/v4/data?dataset=TaiwanStockPER&data_id=${stockId}&start_date=${startDate}`;
-
-      try {
-        const json = await fetchWithTimeout(url, 5000);
-        if (json.status === 200 && json.data && json.data.length > 0) {
-          const latest = json.data[json.data.length - 1];
-          latestState.pe = latest.PER;
-          latestState.yieldRate = latest.dividend_yield;
-
-          document.getElementById('val-pe').textContent = latest.PER > 0 ? `${latest.PER} 倍` : '--';
-          document.getElementById('val-yield').textContent = latest.dividend_yield > 0 ? `${latest.dividend_yield}%` : '--';
-          document.getElementById('val-pb').textContent = latest.PBR > 0 ? `${latest.PBR} 倍` : '--';
-        } else {
-          document.getElementById('val-pe').textContent = '--';
-          document.getElementById('val-yield').textContent = '--';
-          document.getElementById('val-pb').textContent = '--';
-        }
-      } catch (e) {
-        // 逾時靜默略過
-      }
-    }
-
-    function formatChipValue(elementId, lots) {
-      const el = document.getElementById(elementId);
-      if (lots > 0) {
-        el.textContent = `+${lots.toLocaleString()}`;
-        el.className = 'font-bold text-sm text-red-400';
-      } else if (lots < 0) {
-        el.textContent = `${lots.toLocaleString()}`;
-        el.className = 'font-bold text-sm text-emerald-400';
-      } else {
-        el.textContent = '0';
-        el.className = 'font-bold text-sm text-slate-300';
-      }
-    }
-
-    // 4. 繪製走勢圖
-    function renderChart(data) {
-      const labels = data.map(d => d.date.slice(5));
-      const closes = data.map(d => d.close);
-      
-      const ma5 = closes.map((_, idx, arr) => {
-        if (idx < 4) return null;
-        const sum = arr.slice(idx - 4, idx + 1).reduce((a, b) => a + b, 0);
-        return +(sum / 5).toFixed(2);
-      });
-
-      const ctx = document.getElementById('priceChart').getContext('2d');
-      if (chartInstance) chartInstance.destroy();
-
-      chartInstance = new Chart(ctx, {
-        type: 'line',
-        data: {
-          labels,
-          datasets: [
-            {
-              label: '收盤價',
-              data: closes,
-              borderColor: '#60a5fa',
-              backgroundColor: 'rgba(96, 165, 250, 0.12)',
-              borderWidth: 2,
-              pointRadius: 2,
-              fill: true,
-              tension: 0.2
-            },
-            {
-              label: '5日均線',
-              data: ma5,
-              borderColor: '#fbbf24',
-              borderWidth: 1.5,
-              borderDash: [4, 4],
-              pointRadius: 0,
-              tension: 0.2
-            }
-          ]
-        },
-        options: {
-          responsive: true,
-          maintainAspectRatio: false,
-          interaction: { mode: 'index', intersect: false },
-          plugins: { legend: { display: false } },
-          scales: {
-            x: {
-              ticks: { color: '#94a3b8', maxTicksLimit: 6, font: { size: 10 } },
-              grid: { display: false }
-            },
-            y: {
-              ticks: { color: '#94a3b8', font: { size: 10 } },
-              grid: { color: 'rgba(148, 163, 184, 0.1)' }
-            }
-          }
-        }
-      });
-    }
-
-    // 5. 根據即時數據自動產生客觀「好消息 / 壞消息」訊號
-    function buildDataSignals() {
-      const signals = [];
-      const { price, ma5, foreignLots, trustLots, pe, yieldRate } = latestState;
-
-      if (price && ma5) {
-        if (price >= ma5) {
-          signals.push({
-            sentiment: 'good',
-            source: '技術面指標',
-            timeStr: '即時診斷',
-            title: `短線多頭格局：目前收盤價 (${price}) 站穩 5 日均線 (${ma5}) 之上`,
-            link: null
-          });
-        } else {
-          signals.push({
-            sentiment: 'bad',
-            source: '技術面指標',
-            timeStr: '即時診斷',
-            title: `短線轉弱警訊：目前收盤價 (${price}) 跌破 5 日均線 (${ma5}) 支撐`,
-            link: null
-          });
-        }
-      }
-
-      if (foreignLots !== null) {
-        if (foreignLots > 0) {
-          signals.push({
-            sentiment: 'good',
-            source: '籌碼面指標',
-            timeStr: '最新交易日',
-            title: `外資偏多操作：單日買超 ${foreignLots.toLocaleString()} 張，資金呈現淨流入`,
-            link: null
-          });
-        } else if (foreignLots < 0) {
-          signals.push({
-            sentiment: 'bad',
-            source: '籌碼面指標',
-            timeStr: '最新交易日',
-            title: `外資調節賣壓：單日賣超 ${Math.abs(foreignLots).toLocaleString()} 張，需留意籌碼鬆動`,
-            link: null
-          });
-        }
-      }
-
-      if (trustLots !== null && trustLots !== 0) {
-        if (trustLots > 0) {
-          signals.push({
-            sentiment: 'good',
-            source: '籌碼面指標',
-            timeStr: '最新交易日',
-            title: `投信法人加碼：單日買超 ${trustLots.toLocaleString()} 張，內資作帳力道支撐`,
-            link: null
-          });
-        } else {
-          signals.push({
-            sentiment: 'bad',
-            source: '籌碼面指標',
-            timeStr: '最新交易日',
-            title: `投信法人減碼：單日賣超 ${Math.abs(trustLots).toLocaleString()} 張`,
-            link: null
-          });
-        }
-      }
-
-      if (yieldRate && yieldRate >= 4.0) {
-        signals.push({
-          sentiment: 'good',
-          source: '基本面估值',
-          timeStr: '最新財報',
-          title: `具備高殖利率保護：目前現金殖利率達 ${yieldRate}%，下檔具防禦支撐`,
-          link: null
-        });
-      }
-
-      if (pe && pe > 35) {
-        signals.push({
-          sentiment: 'bad',
-          source: '基本面估值',
-          timeStr: '最新財報',
-          title: `估值處於高檔區：目前本益比達 ${pe} 倍，若營收未跟上易有震盪風險`,
-          link: null
-        });
-      }
-
-      radarItems = signals;
-    }
-
-    // 6. 抓取 Yahoo 奇摩股市新聞並分類
-    function classifySentiment(title) {
-      let goodScore = 0, badScore = 0;
-      GOOD_KEYWORDS.forEach(kw => { if (title.includes(kw)) goodScore++; });
-      BAD_KEYWORDS.forEach(kw => { if (title.includes(kw)) badScore++; });
-      if (goodScore > badScore) return 'good';
-      if (badScore > goodScore) return 'bad';
-      return 'neutral';
-    }
-
-    async function loadYahooNews(stockId) {
-      try {
-        // 優先抓該檔個股的 Yahoo 股市新聞
-        const stockRss = `https://tw.stock.yahoo.com/rss?s=${stockId}`;
-        let json = await fetchWithTimeout(`https://api.rss2json.com/v1/api.json?rss_url=${encodeURIComponent(stockRss)}`, 4500);
-
-        // 若該代號（例如冷門股或部分 ETF）無專屬 RSS，改抓台股大盤新聞
-        if (json.status !== 'ok' || !json.items || json.items.length === 0) {
-          const marketRss = `https://tw.stock.yahoo.com/rss?category=tw-market`;
-          json = await fetchWithTimeout(`https://api.rss2json.com/v1/api.json?rss_url=${encodeURIComponent(marketRss)}`, 4500);
-        }
-
-        if (json.status === 'ok' && Array.isArray(json.items)) {
-          const newsCards = json.items.slice(0, 12).map(item => {
-            const title = (item.title || '').trim();
-            let timeStr = '';
-            if (item.pubDate) {
-              const d = new Date(item.pubDate.replace(' ', 'T') + 'Z');
-              if (!isNaN(d)) {
-                timeStr = `${(d.getMonth() + 1).toString().padStart(2, '0')}/${d.getDate().toString().padStart(2, '0')} ${d.getHours().toString().padStart(2, '0')}:${d.getMinutes().toString().padStart(2, '0')}`;
-              }
-            }
-            return {
-              sentiment: classifySentiment(title),
-              source: 'Yahoo股市',
-              timeStr,
-              title,
-              link: item.link
-            };
-          });
-
-          radarItems = [...radarItems, ...newsCards];
-          renderRadar();
-        }
-      } catch (e) {
-        // 新聞逾時不影響已顯示的技術/籌碼診斷卡片
-      }
-    }
-
-    function filterItems(type) {
-      currentFilter = type;
-      ['all', 'good', 'bad'].forEach(t => {
-        const btn = document.getElementById(`tab-${t}`);
-        if (t === type) {
-          btn.classList.add('bg-slate-700', 'font-bold');
-          if (t === 'all') btn.classList.add('text-white');
-        } else {
-          btn.classList.remove('bg-slate-700', 'font-bold');
-          if (t === 'all') btn.classList.remove('text-white');
-        }
-      });
-      renderRadar();
-    }
-
-    function renderRadar() {
-      const total = radarItems.length;
-      const goodCount = radarItems.filter(n => n.sentiment === 'good').length;
-      const badCount = radarItems.filter(n => n.sentiment === 'bad').length;
-      const neutralCount = total - goodCount - badCount;
-
-      document.getElementById('count-all').textContent = total;
-      document.getElementById('count-good').textContent = goodCount;
-      document.getElementById('count-bad').textContent = badCount;
-
-      if (total > 0) {
-        document.getElementById('bar-good').style.width = `${(goodCount / total) * 100}%`;
-        document.getElementById('bar-neutral').style.width = `${(neutralCount / total) * 100}%`;
-        document.getElementById('bar-bad').style.width = `${(badCount / total) * 100}%`;
-        document.getElementById('radar-summary').textContent = `好消息 ${goodCount} 則 ・ 壞消息 ${badCount} 則`;
-      } else {
-        document.getElementById('radar-summary').textContent = '無最新訊息';
-      }
-
-      const listEl = document.getElementById('radar-list');
-      const filtered = currentFilter === 'all' 
-        ? radarItems 
-        : radarItems.filter(n => n.sentiment === currentFilter);
-
-      if (filtered.length === 0) {
-        listEl.innerHTML = '<div class="text-center text-xs text-slate-400 py-6">此分類目前沒有相關訊息</div>';
-        return;
-      }
-
-      listEl.innerHTML = filtered.map(item => {
-        let badgeHtml = '<span class="px-2 py-0.5 rounded text-[10px] font-semibold bg-slate-700 text-slate-300">一般動態</span>';
-        let borderClass = 'border-slate-700/60';
-
-        if (item.sentiment === 'good') {
-          badgeHtml = '<span class="px-2 py-0.5 rounded text-[10px] font-semibold bg-red-500/20 text-red-400 border border-red-500/30">🔥 好消息</span>';
-          borderClass = 'border-red-900/50';
-        } else if (item.sentiment === 'bad') {
-          badgeHtml = '<span class="px-2 py-0.5 rounded text-[10px] font-semibold bg-emerald-500/20 text-emerald-400 border border-emerald-500/30">❄️ 壞消息</span>';
-          borderClass = 'border-emerald-900/50';
-        }
-
-        const innerHtml = `
-          <div class="flex items-center justify-between mb-1.5">
-            ${badgeHtml}
-            <span class="text-[11px] text-slate-400">${item.source} ・ ${item.timeStr}</span>
-          </div>
-          <h3 class="text-xs font-medium text-slate-100 leading-relaxed">${item.title}</h3>
-        `;
-
-        if (item.link) {
-          return `<a href="${item.link}" target="_blank" rel="noopener noreferrer" class="block bg-slate-900/70 hover:bg-slate-900 active:scale-[0.99] border ${borderClass} rounded-xl p-3 transition">${innerHtml}</a>`;
-        }
-        return `<div class="bg-slate-900/70 border ${borderClass} rounded-xl p-3">${innerHtml}</div>`;
-      }).join('');
-    }
-
-    // 啟動載入
-    refreshAll();
-  </script>
-</body>
-</html>
+      <!-- 五大理論拆解明細 -->
+      <div id="algo-breakdown" class="space-y-1.5 pt-2.5 border-t border-slate-700/70 text-xs">
+        <div class="text-center text-

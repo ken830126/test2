@@ -24,7 +24,7 @@
       <div class="min-w-0">
         <div class="flex items-center gap-1.5">
           <h1 class="text-lg font-bold tracking-wide text-white truncate">📈 個人股市儀表板</h1>
-          <span id="quote-badge" class="hidden shrink-0 px-2 py-0.5 text-[10px] font-bold rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-500/40">盤中即時</span>
+          <span id="quote-badge" class="hidden shrink-0 px-2 py-0.5 text-[10px] font-bold rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-500/40">● 即時連線</span>
         </div>
         <p id="update-time" class="text-xs text-slate-400 mt-0.5 truncate">資料載入中...</p>
       </div>
@@ -74,7 +74,7 @@
           <span id="trade-date" class="block text-xs text-slate-400 mt-0.5">資料時間：--</span>
         </div>
         <div class="text-right">
-          <div id="close-price" class="text-3xl font-extrabold tracking-tight transition-colors duration-300">--</div>
+          <div id="close-price" class="text-3xl font-extrabold tracking-tight transition-transform duration-200 origin-right">--</div>
           <div id="price-change" class="text-sm font-semibold mt-0.5">--</div>
         </div>
       </div>
@@ -229,7 +229,7 @@
     </section>
 
     <p class="text-[11px] text-center text-slate-500 px-2">
-      註：盤中報價串接證交所即時資訊介面並每 15 秒自動更新；買賣點評估僅供個人研究參考，非投資建議。
+      註：盤中報價直連 Yahoo 股市與鉅亨網即時串流並每 15 秒自動刷新；買賣點評估僅供個人研究參考，非投資建議。
     </p>
 
   </div>
@@ -244,6 +244,7 @@
     let fullMergedHistory = [];
     let autoRefreshEnabled = true;
     let autoRefreshTimer = null;
+    let lastRenderedPrice = null;
 
     let latestState = {
       price: null, ma5: null, ma20: null,
@@ -296,9 +297,16 @@
         : '--';
     }
 
+    function getTaiwanNow() {
+      return new Date(Date.now() + 8 * 3600 * 1000);
+    }
+
     function getTaiwanTodayStr() {
-      const tw = new Date(Date.now() + 8 * 3600 * 1000);
-      return tw.toISOString().slice(0, 10);
+      return getTaiwanNow().toISOString().slice(0, 10);
+    }
+
+    function getTaiwanTimeStr() {
+      return getTaiwanNow().toISOString().slice(11, 19);
     }
 
     function toggleAutoRefresh() {
@@ -328,6 +336,7 @@
     function selectStock(id, name) {
       currentStockId = id;
       currentStockName = name || stockNames[id] || '';
+      lastRenderedPrice = null;
       
       document.querySelectorAll('.watch-btn').forEach(btn => {
         if (btn.dataset.id === id) {
@@ -350,16 +359,18 @@
       if (e.key === 'Enter') handleSearch();
     });
 
-    // 輕量背景更新：只抓即時報價並更新圖表與買賣點分數（每 15 秒執行）
+    // 輕量背景更新：每 15 秒只抓盤中現價並同步圖表與五大理論分數
     async function refreshQuoteOnly() {
       const reqStockId = currentStockId;
       const liveQuote = await fetchRealTimeTick(reqStockId);
-      if (reqStockId !== currentStockId || !liveQuote) return;
+      if (reqStockId !== currentStockId) return;
 
-      applyMarketData(reqStockId, liveQuote, baseHistoryCache);
-      evaluateBuySellSignals();
-      buildDataSignals();
-      renderRadar();
+      if (liveQuote) {
+        applyMarketData(reqStockId, liveQuote, baseHistoryCache);
+        evaluateBuySellSignals();
+        buildDataSignals();
+        renderRadar();
+      }
     }
 
     async function refreshAll() {
@@ -371,39 +382,32 @@
 
       document.getElementById('error-box').classList.add('hidden');
       document.getElementById('quote-badge').classList.add('hidden');
-      document.getElementById('update-time').textContent = '資料載入中...';
+      document.getElementById('update-time').textContent = '連線即時報價中...';
       document.getElementById('signal-verdict-title').textContent = '數據分析中...';
       document.getElementById('signal-score-text').textContent = '計算中...';
       document.getElementById('radar-list').innerHTML = '<div class="text-center text-xs text-slate-400 py-6">正在分析技術面、籌碼面與新聞...</div>';
 
-      // 同時發動：歷史日線 + 盤中即時Tick
-      const historyPromise = fetchHistoryData(reqStockId);
+      // 同時發動：盤中即時直連 + 歷史日線
       const tickPromise = fetchRealTimeTick(reqStockId);
+      const historyPromise = fetchHistoryData(reqStockId);
 
-      const historyData = await historyPromise;
+      // 誰先回來就先渲染，盤中現價通常 0.5 秒內先到
+      const [liveQuote, historyData] = await Promise.all([tickPromise, historyPromise]);
       if (reqStockId !== currentStockId) return;
+
       baseHistoryCache = historyData;
 
-      if (historyData.length > 0) {
-        applyMarketData(reqStockId, null, historyData);
+      if (liveQuote || historyData.length > 0) {
+        applyMarketData(reqStockId, liveQuote, historyData);
         evaluateBuySellSignals();
         buildDataSignals();
         renderRadar();
-      }
-
-      const liveQuote = await tickPromise;
-      if (reqStockId !== currentStockId) return;
-
-      if (liveQuote) {
-        applyMarketData(reqStockId, liveQuote, baseHistoryCache);
-        evaluateBuySellSignals();
-        buildDataSignals();
-        renderRadar();
-      } else if (historyData.length === 0) {
+      } else {
         const errorBox = document.getElementById('error-box');
         errorBox.textContent = `找不到代號「${reqStockId}」的資料，請確認代號是否正確或稍後再試。`;
         errorBox.classList.remove('hidden');
         document.getElementById('update-time').textContent = '查無資料';
+        return;
       }
 
       // 載入三大法人、本益比與新聞
@@ -436,103 +440,160 @@
       return [];
     }
 
-    // 多通道競速抓取「盤中即時報價」：證交所 MIS 即時接口 + Yahoo 股市即時接口
+    // 通道 A：Yahoo 股市原生 JSONP 直連（無需 Proxy，徹底避開 CORS）
+    function fetchYahooTwJsonp(stockId) {
+      return new Promise((resolve, reject) => {
+        const cbName = `__yqCb_${Date.now()}_${Math.floor(Math.random() * 100000)}`;
+        const script = document.createElement('script');
+        let settled = false;
+
+        const cleanup = () => {
+          if (script.parentNode) script.parentNode.removeChild(script);
+          try { delete window[cbName]; } catch (e) { window[cbName] = undefined; }
+        };
+
+        const timer = setTimeout(() => {
+          if (settled) return;
+          settled = true;
+          cleanup();
+          reject(new Error('YAHOO_JSONP_TIMEOUT'));
+        }, 4000);
+
+        window[cbName] = function(res) {
+          if (settled) return;
+          settled = true;
+          clearTimeout(timer);
+          cleanup();
+
+          try {
+            const mem = res?.mem || {};
+            const ta = Array.isArray(res?.ta) ? res.ta : [];
+            const lastBar = ta.length > 0 ? ta[ta.length - 1] : null;
+            const prevBar = ta.length > 1 ? ta[ta.length - 2] : null;
+
+            const price = Number(mem['125'] || lastBar?.c || 0);
+            if (!price || price <= 0) {
+              reject(new Error('NO_PRICE'));
+              return;
+            }
+
+            const prevClose = Number(mem['129'] || prevBar?.c || price);
+            const open = Number(mem['126'] || lastBar?.o || price);
+            const high = Number(mem['130'] || lastBar?.h || price);
+            const low = Number(mem['131'] || lastBar?.l || price);
+            const lots = Number(mem['404'] || lastBar?.v || 0);
+            const spread = (mem['184'] !== undefined && mem['184'] !== '')
+              ? Number(mem['184'])
+              : +(price - prevClose).toFixed(2);
+
+            if (mem.name && !currentStockName) {
+              currentStockName = String(mem.name).trim();
+            }
+
+            let dateStr = getTaiwanTodayStr();
+            if (lastBar?.t && /^\d{8}$/.test(String(lastBar.t))) {
+              const rawT = String(lastBar.t);
+              dateStr = `${rawT.slice(0, 4)}-${rawT.slice(4, 6)}-${rawT.slice(6, 8)}`;
+            }
+
+            resolve({
+              date: dateStr,
+              timeLabel: `Yahoo即時：${dateStr} ${getTaiwanTimeStr()}`,
+              sourceTag: '● Yahoo即時',
+              close: price,
+              spread,
+              prevClose,
+              open,
+              max: high,
+              min: low,
+              Trading_Volume: lots * 1000
+            });
+          } catch (err) {
+            reject(err);
+          }
+        };
+
+        script.onerror = () => {
+          if (settled) return;
+          settled = true;
+          clearTimeout(timer);
+          cleanup();
+          reject(new Error('YAHOO_SCRIPT_ERR'));
+        };
+
+        script.src = `https://tw.quote.finance.yahoo.net/quote/q?type=ta&perd=d&mkt=10&sym=${encodeURIComponent(stockId)}&v=1&callback=${cbName}&_=${Date.now()}`;
+        document.head.appendChild(script);
+      });
+    }
+
+    // 通道 B：鉅亨網 1 分鐘分時直連（支援 Access-Control-Allow-Origin: *，免代理）
+    async function fetchCnyesLive(stockId, market = 'TWS') {
+      const url = `https://ws.api.cnyes.com/ws/api/v1/charting/history?resolution=1&symbol=${market}:${encodeURIComponent(stockId)}:STOCK&quote=1&_=${Date.now()}`;
+      const json = await fetchJsonHardTimeout(url, 4000);
+      const d = json?.data;
+      if (!d || !Array.isArray(d.c) || d.c.length === 0 || !Array.isArray(d.t)) {
+        throw new Error('CNYES_EMPTY');
+      }
+
+      // 鉅亨網陣列為由新到舊排序（index 0 為最新一筆分時）
+      const latestTs = Number(d.t[0]) * 1000;
+      const latestTwDate = new Date(latestTs + 8 * 3600 * 1000);
+      const dateStr = latestTwDate.toISOString().slice(0, 10);
+      const timeStr = latestTwDate.toISOString().slice(11, 16);
+
+      const todayIndices = [];
+      for (let i = 0; i < d.t.length; i++) {
+        const barDate = new Date(Number(d.t[i]) * 1000 + 8 * 3600 * 1000).toISOString().slice(0, 10);
+        if (barDate === dateStr) todayIndices.push(i);
+        else break;
+      }
+
+      const price = Number(d.c[0]);
+      if (!price || price <= 0) throw new Error('CNYES_NO_PRICE');
+
+      const firstTodayIdx = todayIndices.length > 0 ? todayIndices[todayIndices.length - 1] : 0;
+      const open = Number(d.o?.[firstTodayIdx] || price);
+      const high = todayIndices.length > 0
+        ? Math.max(...todayIndices.map(i => Number(d.h?.[i] || price)))
+        : price;
+      const low = todayIndices.length > 0
+        ? Math.min(...todayIndices.map(i => Number(d.l?.[i] || price)))
+        : price;
+      const lots = todayIndices.reduce((sum, i) => sum + Number(d.v?.[i] || 0), 0);
+
+      const q = d.quote || {};
+      if (q['200009'] && !currentStockName) {
+        currentStockName = String(q['200009']).trim();
+      }
+
+      const prevBarIdx = firstTodayIdx + 1;
+      const prevClose = Number(q['21']) > 0
+        ? Number(q['21'])
+        : (prevBarIdx < d.c.length ? Number(d.c[prevBarIdx]) : price);
+      const spread = +(price - prevClose).toFixed(2);
+
+      return {
+        date: dateStr,
+        timeLabel: `鉅亨即時：${dateStr} ${timeStr}`,
+        sourceTag: '● 鉅亨即時',
+        close: price,
+        spread,
+        prevClose,
+        open,
+        max: high,
+        min: low,
+        Trading_Volume: Math.round(lots * 1000)
+      };
+    }
+
+    // 雙通道免代理競速，誰先拿到盤中現價就立刻更新
     async function fetchRealTimeTick(stockId) {
-      const bust = Date.now();
-      const misTarget = `https://mis.twse.com.tw/stock/api/getStockInfo.jsp?ex_ch=tse_${stockId}.tw|otc_${stockId}.tw&json=1&delay=0&_=${bust}`;
-
-      const parseTwseMis = (json) => {
-        if (!json || !Array.isArray(json.msgArray) || json.msgArray.length === 0) {
-          throw new Error('EMPTY_MIS');
-        }
-        // 找到有有效昨收或名稱的那一筆（上市或上櫃）
-        const item = json.msgArray.find(m => Number(m.y) > 0 || (m.n && m.n.trim() !== ''));
-        if (!item) throw new Error('NO_ITEM');
-
-        const prevClose = Number(item.y) || 0;
-        let price = Number(item.z);
-        // 若盤中無最新成交價（如試撮合時段顯示 "-"），改用買一價或昨收
-        if (!price || isNaN(price)) {
-          const bid1 = item.b ? Number(item.b.split('_')[0]) : 0;
-          price = bid1 > 0 ? bid1 : prevClose;
-        }
-        if (!price || price <= 0) throw new Error('INVALID_PRICE');
-
-        const spread = prevClose > 0 ? +(price - prevClose).toFixed(2) : 0;
-        const open = Number(item.o) > 0 ? Number(item.o) : price;
-        const high = Number(item.h) > 0 ? Number(item.h) : price;
-        const low = Number(item.l) > 0 ? Number(item.l) : price;
-        // TWSE MIS 的 v 單位為「張」，換算為股數以統一格式
-        const lots = Number(item.v) || 0;
-
-        let dateStr = getTaiwanTodayStr();
-        if (item.d && /^\d{8}$/.test(item.d)) {
-          dateStr = `${item.d.slice(0, 4)}-${item.d.slice(4, 6)}-${item.d.slice(6, 8)}`;
-        }
-        const timeStr = item.t || '';
-
-        if (item.n && !currentStockName) {
-          currentStockName = item.n.trim();
-        }
-
-        return {
-          date: dateStr,
-          timeLabel: `證交所即時：${dateStr} ${timeStr}`,
-          close: price,
-          spread,
-          prevClose,
-          open,
-          max: high,
-          min: low,
-          Trading_Volume: lots * 1000,
-          isLive: true
-        };
-      };
-
-      const parseYahooChart = (parsed) => {
-        const result = parsed?.chart?.result?.[0];
-        const meta = result?.meta;
-        if (!meta || !meta.regularMarketPrice) throw new Error('NO_YAHOO');
-
-        const price = Number(meta.regularMarketPrice);
-        const prevClose = Number(meta.chartPreviousClose || meta.previousClose || price);
-        const spread = +(price - prevClose).toFixed(2);
-        const quote = result?.indicators?.quote?.[0] || {};
-        const lastIdx = (quote.open?.length || 1) - 1;
-
-        const ts = meta.regularMarketTime ? meta.regularMarketTime * 1000 : Date.now();
-        const twDate = new Date(ts + 8 * 3600 * 1000);
-        const dateStr = twDate.toISOString().slice(0, 10);
-        const timeStr = twDate.toISOString().slice(11, 16);
-
-        return {
-          date: dateStr,
-          timeLabel: `即時報價：${dateStr} ${timeStr}`,
-          close: price,
-          spread,
-          prevClose,
-          open: Number(meta.regularMarketOpen || quote.open?.[lastIdx] || price),
-          max: Number(meta.regularMarketDayHigh || quote.high?.[lastIdx] || price),
-          min: Number(meta.regularMarketDayLow || quote.low?.[lastIdx] || price),
-          Trading_Volume: Number(meta.regularMarketVolume || quote.volume?.[lastIdx] || 0),
-          isLive: true
-        };
-      };
-
-      // 同時派出四條即時通道競速，誰先拿到最新價格就用誰！
-      const yahooTw = `https://query1.finance.yahoo.com/v8/finance/chart/${stockId}.TW?interval=1m&range=1d&_=${bust}`;
-      const yahooTwo = `https://query1.finance.yahoo.com/v8/finance/chart/${stockId}.TWO?interval=1m&range=1d&_=${bust}`;
-
-      const racers = [
-        fetchJsonHardTimeout(`https://corsproxy.io/?url=${encodeURIComponent(misTarget)}`, 4000).then(parseTwseMis),
-        fetchJsonHardTimeout(`https://api.allorigins.win/raw?url=${encodeURIComponent(misTarget)}`, 4000).then(parseTwseMis),
-        fetchJsonHardTimeout(`https://corsproxy.io/?url=${encodeURIComponent(yahooTw)}`, 4000).then(parseYahooChart),
-        fetchJsonHardTimeout(`https://api.codetabs.com/v1/proxy?quest=${encodeURIComponent(yahooTw)}`, 4000).then(parseYahooChart),
-        fetchJsonHardTimeout(`https://corsproxy.io/?url=${encodeURIComponent(yahooTwo)}`, 4000).then(parseYahooChart)
-      ];
-
       try {
-        return await Promise.any(racers);
+        return await Promise.any([
+          fetchYahooTwJsonp(stockId),
+          fetchCnyesLive(stockId, 'TWS'),
+          fetchCnyesLive(stockId, 'OTC')
+        ]);
       } catch (e) {
         return null;
       }
@@ -544,8 +605,10 @@
       let displayQuote = null;
 
       if (liveQuote) {
-        badgeEl.classList.remove('hidden');
+        badgeEl.textContent = liveQuote.sourceTag || '● 即時連線';
+        badgeEl.className = 'shrink-0 px-2 py-0.5 text-[10px] font-bold rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-500/40';
         displayQuote = liveQuote;
+
         const todayBar = {
           date: liveQuote.date,
           open: liveQuote.open,
@@ -566,11 +629,12 @@
           merged.push(todayBar);
         }
       } else if (merged.length > 0) {
-        badgeEl.classList.add('hidden');
+        badgeEl.textContent = '盤後資料';
+        badgeEl.className = 'shrink-0 px-2 py-0.5 text-[10px] font-bold rounded-full bg-amber-500/20 text-amber-300 border border-amber-500/40';
         const latestHist = merged[merged.length - 1];
         displayQuote = {
           ...latestHist,
-          timeLabel: `交易日期：${latestHist.date}`,
+          timeLabel: `歷史收盤：${latestHist.date}`,
           prevClose: Number(latestHist.close) - Number(latestHist.spread || 0)
         };
       }
@@ -607,20 +671,30 @@
       const closeVal = Number(quote.close);
       const spreadVal = Number(quote.spread || 0);
       closeEl.textContent = fmtNum(closeVal);
+
+      // 價格跳動時給予短暫縮放視覺回饋
+      if (lastRenderedPrice !== null && lastRenderedPrice !== closeVal) {
+        closeEl.classList.add('scale-105');
+        setTimeout(() => closeEl.classList.remove('scale-105'), 350);
+      }
+      lastRenderedPrice = closeVal;
       
       const prevClose = Number(quote.prevClose) || (closeVal - spreadVal);
       const pct = prevClose !== 0 ? ((spreadVal / prevClose) * 100).toFixed(2) : '0.00';
       
       if (spreadVal > 0) {
-        closeEl.className = 'text-3xl font-extrabold tracking-tight text-red-400';
+        closeEl.classList.remove('text-green-400', 'text-slate-200');
+        closeEl.classList.add('text-red-400');
         changeEl.className = 'text-sm font-semibold mt-0.5 text-red-400';
         changeEl.textContent = `▲ +${spreadVal} (+${pct}%)`;
       } else if (spreadVal < 0) {
-        closeEl.className = 'text-3xl font-extrabold tracking-tight text-green-400';
+        closeEl.classList.remove('text-red-400', 'text-slate-200');
+        closeEl.classList.add('text-green-400');
         changeEl.className = 'text-sm font-semibold mt-0.5 text-green-400';
         changeEl.textContent = `▼ ${spreadVal} (${pct}%)`;
       } else {
-        closeEl.className = 'text-3xl font-extrabold tracking-tight text-slate-200';
+        closeEl.classList.remove('text-red-400', 'text-green-400');
+        closeEl.classList.add('text-slate-200');
         changeEl.className = 'text-sm font-semibold mt-0.5 text-slate-400';
         changeEl.textContent = `0.00 (0.00%)`;
       }

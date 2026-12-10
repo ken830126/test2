@@ -32,209 +32,296 @@
         <button id="auto-btn" onclick="toggleAutoRefresh()" class="bg-emerald-950/70 text-emerald-300 border border-emerald-600/50 text-[11px] font-semibold px-2.5 py-2 rounded-lg transition">
           ⏱️ 15秒自動:開
         </button>
-        <button onclick="refreshAll()" class="bg-slate-800 hover:bg-slate-700 active:scale-95 text-slate-200 text-[11px] px-2.5 py-2 rounded-lg border border-slate-700 transition">
+        <button onclick="handleManualRefresh()" class="bg-slate-800 hover:bg-slate-700 active:scale-95 text-slate-200 text-[11px] px-2.5 py-2 rounded-lg border border-slate-700 transition">
           重整
         </button>
       </div>
     </header>
 
-    <!-- 搜尋輸入框 -->
-    <div class="flex gap-2">
-      <input 
-        id="stock-input" 
-        type="text" 
-        inputmode="numeric"
-        placeholder="輸入台股代號 (例如: 2330)" 
-        class="flex-1 bg-slate-800 border border-slate-700 rounded-xl px-3.5 py-2.5 text-sm text-white placeholder-slate-400 focus:outline-none focus:border-blue-500"
-      >
-      <button 
-        onclick="handleSearch()" 
-        class="bg-blue-600 hover:bg-blue-500 active:scale-95 text-white text-sm font-medium px-4 py-2.5 rounded-xl transition">
-        查詢
+    <!-- 主分頁切換列 -->
+    <nav class="grid grid-cols-2 gap-1.5 bg-slate-900 p-1 rounded-xl border border-slate-800">
+      <button onclick="switchMainTab('dashboard')" id="main-tab-dashboard" class="py-2 rounded-lg text-xs font-bold bg-blue-600 text-white shadow transition">
+        📊 個股即時看盤
       </button>
+      <button onclick="switchMainTab('ranking')" id="main-tab-ranking" class="py-2 rounded-lg text-xs font-semibold text-slate-300 hover:bg-slate-800 transition flex items-center justify-center gap-1">
+        <span>🏆 前十買賣排行</span>
+        <span id="rank-tab-badge" class="px-1.5 py-0.2 text-[10px] rounded bg-slate-700 text-slate-300">Top10</span>
+      </button>
+    </nav>
+
+    <!-- ========================================== -->
+    <!-- 分頁 1：個股即時看盤 -->
+    <!-- ========================================== -->
+    <div id="view-dashboard" class="space-y-4">
+      <!-- 搜尋輸入框 -->
+      <div class="flex gap-2">
+        <input 
+          id="stock-input" 
+          type="text" 
+          inputmode="numeric"
+          placeholder="輸入台股代號 (例如: 2330)" 
+          class="flex-1 bg-slate-800 border border-slate-700 rounded-xl px-3.5 py-2.5 text-sm text-white placeholder-slate-400 focus:outline-none focus:border-blue-500"
+        >
+        <button 
+          onclick="handleSearch()" 
+          class="bg-blue-600 hover:bg-blue-500 active:scale-95 text-white text-sm font-medium px-4 py-2.5 rounded-xl transition">
+          查詢
+        </button>
+      </div>
+
+      <!-- 自選股快捷按鈕 -->
+      <div id="watchlist" class="flex gap-2 overflow-x-auto no-scrollbar pb-1">
+        <button onclick="selectStock('2330', '台積電')" class="watch-btn shrink-0 px-3 py-1.5 rounded-lg text-xs font-medium bg-blue-600 text-white" data-id="2330">2330 台積電</button>
+        <button onclick="selectStock('0050', '元大台灣50')" class="watch-btn shrink-0 px-3 py-1.5 rounded-lg text-xs font-medium bg-slate-800 text-slate-300 border border-slate-700" data-id="0050">0050 台灣50</button>
+        <button onclick="selectStock('2317', '鴻海')" class="watch-btn shrink-0 px-3 py-1.5 rounded-lg text-xs font-medium bg-slate-800 text-slate-300 border border-slate-700" data-id="2317">2317 鴻海</button>
+        <button onclick="selectStock('2454', '聯發科')" class="watch-btn shrink-0 px-3 py-1.5 rounded-lg text-xs font-medium bg-slate-800 text-slate-300 border border-slate-700" data-id="2454">2454 聯發科</button>
+        <button onclick="selectStock('2308', '台達電')" class="watch-btn shrink-0 px-3 py-1.5 rounded-lg text-xs font-medium bg-slate-800 text-slate-300 border border-slate-700" data-id="2308">2308 台達電</button>
+      </div>
+
+      <!-- 錯誤訊息提示區 -->
+      <div id="error-box" class="hidden bg-red-950/60 border border-red-800 text-red-200 text-xs p-3 rounded-xl"></div>
+
+      <!-- 1. 主要報價卡片 -->
+      <section class="bg-slate-800/80 border border-slate-700/80 rounded-2xl p-4 shadow-lg">
+        <div class="flex justify-between items-start">
+          <div>
+            <span id="stock-title" class="text-lg font-bold text-white">2330 台積電</span>
+            <span id="trade-date" class="block text-xs text-slate-400 mt-0.5">資料時間：--</span>
+          </div>
+          <div class="text-right">
+            <div id="close-price" class="text-3xl font-extrabold tracking-tight transition-transform duration-200 origin-right">--</div>
+            <div id="price-change" class="text-sm font-semibold mt-0.5">--</div>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-2 gap-2.5 mt-4 pt-3.5 border-t border-slate-700/70 text-xs">
+          <div class="bg-slate-900/60 p-2.5 rounded-xl flex justify-between">
+            <span class="text-slate-400">開盤價</span>
+            <span id="open-price" class="font-semibold text-slate-200">--</span>
+          </div>
+          <div class="bg-slate-900/60 p-2.5 rounded-xl flex justify-between">
+            <span class="text-slate-400">成交量</span>
+            <span id="volume" class="font-semibold text-slate-200">--</span>
+          </div>
+          <div class="bg-slate-900/60 p-2.5 rounded-xl flex justify-between">
+            <span class="text-slate-400">最高價</span>
+            <span id="high-price" class="font-semibold text-red-400">--</span>
+          </div>
+          <div class="bg-slate-900/60 p-2.5 rounded-xl flex justify-between">
+            <span class="text-slate-400">最低價</span>
+            <span id="low-price" class="font-semibold text-green-400">--</span>
+          </div>
+        </div>
+
+        <!-- 基本面估值三指標 -->
+        <div class="grid grid-cols-3 gap-2 mt-2.5 text-center text-xs">
+          <div class="bg-slate-900/60 p-2 rounded-xl">
+            <span class="block text-[11px] text-slate-400">本益比</span>
+            <span id="val-pe" class="font-bold text-slate-200">--</span>
+          </div>
+          <div class="bg-slate-900/60 p-2 rounded-xl">
+            <span class="block text-[11px] text-slate-400">殖利率</span>
+            <span id="val-yield" class="font-bold text-amber-400">--</span>
+          </div>
+          <div class="bg-slate-900/60 p-2 rounded-xl">
+            <span class="block text-[11px] text-slate-400">股價淨值比</span>
+            <span id="val-pb" class="font-bold text-slate-200">--</span>
+          </div>
+        </div>
+      </section>
+
+      <!-- 2. 五大理論綜合買賣點決策卡 -->
+      <section class="bg-slate-800/90 border border-slate-700 rounded-2xl p-4 shadow-lg">
+        <div class="flex items-center justify-between mb-2.5">
+          <h2 class="text-sm font-bold text-white">🎯 五大理論買賣點綜合評估</h2>
+          <span id="signal-score-text" class="text-xs font-extrabold text-slate-300">計算中...</span>
+        </div>
+
+        <div id="signal-verdict-box" class="bg-slate-900/80 border border-slate-700 rounded-xl p-3 mb-3 flex items-center justify-between">
+          <div>
+            <div class="text-[11px] text-slate-400">量化演算法建議</div>
+            <div id="signal-verdict-title" class="text-base font-extrabold text-slate-200 mt-0.5">數據分析中...</div>
+          </div>
+          <div id="signal-verdict-badge" class="px-3 py-1.5 rounded-lg text-xs font-bold bg-slate-800 text-slate-300">
+            -- 分
+          </div>
+        </div>
+
+        <div class="mb-3">
+          <div class="flex justify-between text-[10px] text-slate-400 mb-1">
+            <span>🔴 賣出區 (0)</span>
+            <span>⚪ 觀望 (50)</span>
+            <span>🟢 買進區 (100)</span>
+          </div>
+          <div class="w-full h-2.5 bg-gradient-to-r from-red-500 via-amber-400 to-emerald-500 rounded-full relative">
+            <div id="signal-pointer" class="w-3.5 h-3.5 bg-white border-2 border-slate-900 rounded-full shadow absolute -top-0.5 transition-all duration-500" style="left: 50%; transform: translateX(-50%);"></div>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-2 gap-2.5 mb-3 text-xs">
+          <div class="bg-emerald-950/40 border border-emerald-800/60 p-2.5 rounded-xl">
+            <div class="text-[11px] text-emerald-300 font-semibold mb-0.5">🟢 理想買點支撐區</div>
+            <div id="buy-zone-price" class="text-sm font-extrabold text-white">--</div>
+            <div class="text-[10px] text-slate-400 mt-0.5">布林下軌 ～ 月線支撐</div>
+          </div>
+          <div class="bg-red-950/40 border border-red-800/60 p-2.5 rounded-xl">
+            <div class="text-[11px] text-red-300 font-semibold mb-0.5">🔴 理想賣點壓力區</div>
+            <div id="sell-zone-price" class="text-sm font-extrabold text-white">--</div>
+            <div class="text-[10px] text-slate-400 mt-0.5">布林上軌 ～ 過熱警戒</div>
+          </div>
+        </div>
+
+        <div id="algo-breakdown" class="space-y-1.5 pt-2.5 border-t border-slate-700/70 text-xs">
+          <div class="text-center text-slate-400 py-2">正在運算 MACD、RSI、KD、布林通道與籌碼量價...</div>
+        </div>
+      </section>
+
+      <!-- 3. 三大法人籌碼動向 -->
+      <section class="bg-slate-800/80 border border-slate-700/80 rounded-2xl p-4 shadow-lg">
+        <div class="flex items-center justify-between mb-2.5">
+          <h2 class="text-sm font-semibold text-slate-200">🏦 三大法人籌碼動向</h2>
+          <span id="chip-date" class="text-[11px] text-slate-400">載入中...</span>
+        </div>
+        <div class="grid grid-cols-3 gap-2 text-center text-xs">
+          <div class="bg-slate-900/70 p-2.5 rounded-xl border border-slate-700/50">
+            <div class="text-slate-400 mb-1">外資</div>
+            <div id="chip-foreign" class="font-bold text-sm text-slate-200">--</div>
+          </div>
+          <div class="bg-slate-900/70 p-2.5 rounded-xl border border-slate-700/50">
+            <div class="text-slate-400 mb-1">投信</div>
+            <div id="chip-trust" class="font-bold text-sm text-slate-200">--</div>
+          </div>
+          <div class="bg-slate-900/70 p-2.5 rounded-xl border border-slate-700/50">
+            <div class="text-slate-400 mb-1">自營商</div>
+            <div id="chip-dealer" class="font-bold text-sm text-slate-200">--</div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 4. 走勢圖卡片 -->
+      <section class="bg-slate-800/80 border border-slate-700/80 rounded-2xl p-4 shadow-lg">
+        <div class="flex items-center justify-between mb-3">
+          <h2 class="text-sm font-semibold text-slate-200">近 30 日走勢與均線</h2>
+          <div class="flex items-center gap-2.5 text-[11px] text-slate-400">
+            <span class="flex items-center gap-1"><span class="w-2.5 h-0.5 bg-blue-400 inline-block"></span>價格</span>
+            <span class="flex items-center gap-1"><span class="w-2.5 h-0.5 bg-amber-400 inline-block"></span>MA5</span>
+            <span class="flex items-center gap-1"><span class="w-2.5 h-0.5 bg-purple-400 inline-block"></span>MA20</span>
+          </div>
+        </div>
+        <div class="relative h-52 w-full">
+          <canvas id="priceChart"></canvas>
+        </div>
+      </section>
+
+      <!-- 5. 多空消息與訊號雷達 -->
+      <section class="bg-slate-800/80 border border-slate-700/80 rounded-2xl p-4 shadow-lg">
+        <div class="flex items-center justify-between mb-2">
+          <h2 class="text-sm font-semibold text-slate-200">🧭 多空消息與訊號雷達</h2>
+          <span id="radar-summary" class="text-[11px] text-slate-400">彙整中...</span>
+        </div>
+
+        <div class="w-full h-2 bg-slate-700 rounded-full overflow-hidden flex mb-3">
+          <div id="bar-good" class="bg-red-500 transition-all duration-500" style="width: 50%"></div>
+          <div id="bar-neutral" class="bg-slate-500 transition-all duration-500" style="width: 0%"></div>
+          <div id="bar-bad" class="bg-emerald-500 transition-all duration-500" style="width: 50%"></div>
+        </div>
+
+        <div class="grid grid-cols-3 gap-1.5 bg-slate-900/80 p-1 rounded-xl mb-3 text-xs font-medium">
+          <button onclick="filterItems('all')" id="tab-all" class="py-1.5 rounded-lg bg-slate-700 text-white font-bold transition">
+            全部 (<span id="count-all">0</span>)
+          </button>
+          <button onclick="filterItems('good')" id="tab-good" class="py-1.5 rounded-lg text-red-400 hover:bg-slate-800 transition">
+            🔥 好消息 (<span id="count-good">0</span>)
+          </button>
+          <button onclick="filterItems('bad')" id="tab-bad" class="py-1.5 rounded-lg text-emerald-400 hover:bg-slate-800 transition">
+            ❄️ 壞消息 (<span id="count-bad">0</span>)
+          </button>
+        </div>
+
+        <div id="radar-list" class="space-y-2.5 max-h-96 overflow-y-auto pr-0.5">
+          <div class="text-center text-xs text-slate-400 py-6">正在分析技術面、籌碼面與新聞...</div>
+        </div>
+      </section>
     </div>
 
-    <!-- 自選股快捷按鈕 -->
-    <div id="watchlist" class="flex gap-2 overflow-x-auto no-scrollbar pb-1">
-      <button onclick="selectStock('2330', '台積電')" class="watch-btn shrink-0 px-3 py-1.5 rounded-lg text-xs font-medium bg-blue-600 text-white" data-id="2330">2330 台積電</button>
-      <button onclick="selectStock('0050', '元大台灣50')" class="watch-btn shrink-0 px-3 py-1.5 rounded-lg text-xs font-medium bg-slate-800 text-slate-300 border border-slate-700" data-id="0050">0050 台灣50</button>
-      <button onclick="selectStock('2317', '鴻海')" class="watch-btn shrink-0 px-3 py-1.5 rounded-lg text-xs font-medium bg-slate-800 text-slate-300 border border-slate-700" data-id="2317">2317 鴻海</button>
-      <button onclick="selectStock('2454', '聯發科')" class="watch-btn shrink-0 px-3 py-1.5 rounded-lg text-xs font-medium bg-slate-800 text-slate-300 border border-slate-700" data-id="2454">2454 聯發科</button>
-      <button onclick="selectStock('2308', '台達電')" class="watch-btn shrink-0 px-3 py-1.5 rounded-lg text-xs font-medium bg-slate-800 text-slate-300 border border-slate-700" data-id="2308">2308 台達電</button>
+    <!-- ========================================== -->
+    <!-- 分頁 2：台股前十買進 / 前十賣出 量化排行 -->
+    <!-- ========================================== -->
+    <div id="view-ranking" class="hidden space-y-4">
+      
+      <!-- 掃描控制與狀態卡片 -->
+      <section class="bg-slate-800/90 border border-slate-700 rounded-2xl p-4 shadow-lg">
+        <div class="flex items-center justify-between gap-2">
+          <div>
+            <h2 class="text-sm font-bold text-white">⚡ 五大理論全市場指標股掃描</h2>
+            <p id="rank-status-text" class="text-[11px] text-slate-400 mt-0.5">準備掃描 48 檔台股權值與熱門標的...</p>
+          </div>
+          <button id="rescan-btn" onclick="scanTop10Stocks(true)" class="shrink-0 bg-blue-600 hover:bg-blue-500 active:scale-95 text-white text-xs font-semibold px-3 py-2 rounded-xl transition">
+            🔄 立即重算
+          </button>
+        </div>
+
+        <!-- 掃描進度條 -->
+        <div id="rank-progress-wrap" class="mt-3">
+          <div class="flex justify-between text-[10px] text-slate-400 mb-1">
+            <span id="rank-progress-label">掃描中...</span>
+            <span id="rank-progress-pct">0%</span>
+          </div>
+          <div class="w-full h-2 bg-slate-900 rounded-full overflow-hidden">
+            <div id="rank-progress-bar" class="h-full bg-blue-500 transition-all duration-200" style="width: 0%"></div>
+          </div>
+        </div>
+
+        <!-- 子篩選切換（全部 / 只看買進 / 只看賣出） -->
+        <div class="grid grid-cols-3 gap-1.5 bg-slate-900/90 p-1 rounded-xl mt-3 text-xs font-medium">
+          <button onclick="setRankFilter('both')" id="rank-sub-both" class="py-1.5 rounded-lg bg-slate-700 text-white font-bold transition">
+            雙榜並列
+          </button>
+          <button onclick="setRankFilter('buy')" id="rank-sub-buy" class="py-1.5 rounded-lg text-emerald-400 hover:bg-slate-800 transition">
+            🟢 買進 Top 10
+          </button>
+          <button onclick="setRankFilter('sell')" id="rank-sub-sell" class="py-1.5 rounded-lg text-red-400 hover:bg-slate-800 transition">
+            🔴 賣出 Top 10
+          </button>
+        </div>
+      </section>
+
+      <!-- 🟢 前十適合買進榜單 -->
+      <section id="rank-buy-section" class="bg-slate-800/80 border border-emerald-800/50 rounded-2xl p-4 shadow-lg">
+        <div class="flex items-center justify-between mb-3">
+          <div>
+            <h3 class="text-sm font-extrabold text-emerald-300">🟢 前十適合買進（評分最高 Top 10）</h3>
+            <p class="text-[11px] text-slate-400 mt-0.5">低檔轉強、站穩月線或貼近布林下軌支撐・點擊看詳情</p>
+          </div>
+        </div>
+        <div id="rank-buy-list" class="space-y-2.5">
+          <div class="text-center text-xs text-slate-400 py-6">正在計算排行榜...</div>
+        </div>
+      </section>
+
+      <!-- 🔴 前十適合賣掉榜單 -->
+      <section id="rank-sell-section" class="bg-slate-800/80 border border-red-800/50 rounded-2xl p-4 shadow-lg">
+        <div class="flex items-center justify-between mb-3">
+          <div>
+            <h3 class="text-sm font-extrabold text-red-300">🔴 前十適合賣掉（評分最低 Top 10）</h3>
+            <p class="text-[11px] text-slate-400 mt-0.5">指標過熱、高檔死叉或跌破月線承壓・點擊看詳情</p>
+          </div>
+        </div>
+        <div id="rank-sell-list" class="space-y-2.5">
+          <div class="text-center text-xs text-slate-400 py-6">正在計算排行榜...</div>
+        </div>
+      </section>
+
     </div>
-
-    <!-- 錯誤訊息提示區 -->
-    <div id="error-box" class="hidden bg-red-950/60 border border-red-800 text-red-200 text-xs p-3 rounded-xl"></div>
-
-    <!-- 1. 主要報價卡片 -->
-    <section class="bg-slate-800/80 border border-slate-700/80 rounded-2xl p-4 shadow-lg">
-      <div class="flex justify-between items-start">
-        <div>
-          <span id="stock-title" class="text-lg font-bold text-white">2330 台積電</span>
-          <span id="trade-date" class="block text-xs text-slate-400 mt-0.5">資料時間：--</span>
-        </div>
-        <div class="text-right">
-          <div id="close-price" class="text-3xl font-extrabold tracking-tight transition-transform duration-200 origin-right">--</div>
-          <div id="price-change" class="text-sm font-semibold mt-0.5">--</div>
-        </div>
-      </div>
-
-      <div class="grid grid-cols-2 gap-2.5 mt-4 pt-3.5 border-t border-slate-700/70 text-xs">
-        <div class="bg-slate-900/60 p-2.5 rounded-xl flex justify-between">
-          <span class="text-slate-400">開盤價</span>
-          <span id="open-price" class="font-semibold text-slate-200">--</span>
-        </div>
-        <div class="bg-slate-900/60 p-2.5 rounded-xl flex justify-between">
-          <span class="text-slate-400">成交量</span>
-          <span id="volume" class="font-semibold text-slate-200">--</span>
-        </div>
-        <div class="bg-slate-900/60 p-2.5 rounded-xl flex justify-between">
-          <span class="text-slate-400">最高價</span>
-          <span id="high-price" class="font-semibold text-red-400">--</span>
-        </div>
-        <div class="bg-slate-900/60 p-2.5 rounded-xl flex justify-between">
-          <span class="text-slate-400">最低價</span>
-          <span id="low-price" class="font-semibold text-green-400">--</span>
-        </div>
-      </div>
-
-      <!-- 基本面估值三指標 -->
-      <div class="grid grid-cols-3 gap-2 mt-2.5 text-center text-xs">
-        <div class="bg-slate-900/60 p-2 rounded-xl">
-          <span class="block text-[11px] text-slate-400">本益比</span>
-          <span id="val-pe" class="font-bold text-slate-200">--</span>
-        </div>
-        <div class="bg-slate-900/60 p-2 rounded-xl">
-          <span class="block text-[11px] text-slate-400">殖利率</span>
-          <span id="val-yield" class="font-bold text-amber-400">--</span>
-        </div>
-        <div class="bg-slate-900/60 p-2 rounded-xl">
-          <span class="block text-[11px] text-slate-400">股價淨值比</span>
-          <span id="val-pb" class="font-bold text-slate-200">--</span>
-        </div>
-      </div>
-    </section>
-
-    <!-- 2. 五大理論綜合買賣點決策卡 -->
-    <section class="bg-slate-800/90 border border-slate-700 rounded-2xl p-4 shadow-lg">
-      <div class="flex items-center justify-between mb-2.5">
-        <h2 class="text-sm font-bold text-white">🎯 五大理論買賣點綜合評估</h2>
-        <span id="signal-score-text" class="text-xs font-extrabold text-slate-300">計算中...</span>
-      </div>
-
-      <div id="signal-verdict-box" class="bg-slate-900/80 border border-slate-700 rounded-xl p-3 mb-3 flex items-center justify-between">
-        <div>
-          <div class="text-[11px] text-slate-400">量化演算法建議</div>
-          <div id="signal-verdict-title" class="text-base font-extrabold text-slate-200 mt-0.5">數據分析中...</div>
-        </div>
-        <div id="signal-verdict-badge" class="px-3 py-1.5 rounded-lg text-xs font-bold bg-slate-800 text-slate-300">
-          -- 分
-        </div>
-      </div>
-
-      <div class="mb-3">
-        <div class="flex justify-between text-[10px] text-slate-400 mb-1">
-          <span>🔴 賣出區 (0)</span>
-          <span>⚪ 觀望 (50)</span>
-          <span>🟢 買進區 (100)</span>
-        </div>
-        <div class="w-full h-2.5 bg-gradient-to-r from-red-500 via-amber-400 to-emerald-500 rounded-full relative">
-          <div id="signal-pointer" class="w-3.5 h-3.5 bg-white border-2 border-slate-900 rounded-full shadow absolute -top-0.5 transition-all duration-500" style="left: 50%; transform: translateX(-50%);"></div>
-        </div>
-      </div>
-
-      <div class="grid grid-cols-2 gap-2.5 mb-3 text-xs">
-        <div class="bg-emerald-950/40 border border-emerald-800/60 p-2.5 rounded-xl">
-          <div class="text-[11px] text-emerald-300 font-semibold mb-0.5">🟢 理想買點支撐區</div>
-          <div id="buy-zone-price" class="text-sm font-extrabold text-white">--</div>
-          <div class="text-[10px] text-slate-400 mt-0.5">布林下軌 ～ 月線支撐</div>
-        </div>
-        <div class="bg-red-950/40 border border-red-800/60 p-2.5 rounded-xl">
-          <div class="text-[11px] text-red-300 font-semibold mb-0.5">🔴 理想賣點壓力區</div>
-          <div id="sell-zone-price" class="text-sm font-extrabold text-white">--</div>
-          <div class="text-[10px] text-slate-400 mt-0.5">布林上軌 ～ 過熱警戒</div>
-        </div>
-      </div>
-
-      <div id="algo-breakdown" class="space-y-1.5 pt-2.5 border-t border-slate-700/70 text-xs">
-        <div class="text-center text-slate-400 py-2">正在運算 MACD、RSI、KD、布林通道與籌碼量價...</div>
-      </div>
-    </section>
-
-    <!-- 3. 三大法人籌碼動向 -->
-    <section class="bg-slate-800/80 border border-slate-700/80 rounded-2xl p-4 shadow-lg">
-      <div class="flex items-center justify-between mb-2.5">
-        <h2 class="text-sm font-semibold text-slate-200">🏦 三大法人籌碼動向</h2>
-        <span id="chip-date" class="text-[11px] text-slate-400">載入中...</span>
-      </div>
-      <div class="grid grid-cols-3 gap-2 text-center text-xs">
-        <div class="bg-slate-900/70 p-2.5 rounded-xl border border-slate-700/50">
-          <div class="text-slate-400 mb-1">外資</div>
-          <div id="chip-foreign" class="font-bold text-sm text-slate-200">--</div>
-        </div>
-        <div class="bg-slate-900/70 p-2.5 rounded-xl border border-slate-700/50">
-          <div class="text-slate-400 mb-1">投信</div>
-          <div id="chip-trust" class="font-bold text-sm text-slate-200">--</div>
-        </div>
-        <div class="bg-slate-900/70 p-2.5 rounded-xl border border-slate-700/50">
-          <div class="text-slate-400 mb-1">自營商</div>
-          <div id="chip-dealer" class="font-bold text-sm text-slate-200">--</div>
-        </div>
-      </div>
-    </section>
-
-    <!-- 4. 走勢圖卡片 -->
-    <section class="bg-slate-800/80 border border-slate-700/80 rounded-2xl p-4 shadow-lg">
-      <div class="flex items-center justify-between mb-3">
-        <h2 class="text-sm font-semibold text-slate-200">近 30 日走勢與均線</h2>
-        <div class="flex items-center gap-2.5 text-[11px] text-slate-400">
-          <span class="flex items-center gap-1"><span class="w-2.5 h-0.5 bg-blue-400 inline-block"></span>價格</span>
-          <span class="flex items-center gap-1"><span class="w-2.5 h-0.5 bg-amber-400 inline-block"></span>MA5</span>
-          <span class="flex items-center gap-1"><span class="w-2.5 h-0.5 bg-purple-400 inline-block"></span>MA20</span>
-        </div>
-      </div>
-      <div class="relative h-52 w-full">
-        <canvas id="priceChart"></canvas>
-      </div>
-    </section>
-
-    <!-- 5. 多空消息與訊號雷達 -->
-    <section class="bg-slate-800/80 border border-slate-700/80 rounded-2xl p-4 shadow-lg">
-      <div class="flex items-center justify-between mb-2">
-        <h2 class="text-sm font-semibold text-slate-200">🧭 多空消息與訊號雷達</h2>
-        <span id="radar-summary" class="text-[11px] text-slate-400">彙整中...</span>
-      </div>
-
-      <div class="w-full h-2 bg-slate-700 rounded-full overflow-hidden flex mb-3">
-        <div id="bar-good" class="bg-red-500 transition-all duration-500" style="width: 50%"></div>
-        <div id="bar-neutral" class="bg-slate-500 transition-all duration-500" style="width: 0%"></div>
-        <div id="bar-bad" class="bg-emerald-500 transition-all duration-500" style="width: 50%"></div>
-      </div>
-
-      <div class="grid grid-cols-3 gap-1.5 bg-slate-900/80 p-1 rounded-xl mb-3 text-xs font-medium">
-        <button onclick="filterItems('all')" id="tab-all" class="py-1.5 rounded-lg bg-slate-700 text-white font-bold transition">
-          全部 (<span id="count-all">0</span>)
-        </button>
-        <button onclick="filterItems('good')" id="tab-good" class="py-1.5 rounded-lg text-red-400 hover:bg-slate-800 transition">
-          🔥 好消息 (<span id="count-good">0</span>)
-        </button>
-        <button onclick="filterItems('bad')" id="tab-bad" class="py-1.5 rounded-lg text-emerald-400 hover:bg-slate-800 transition">
-          ❄️ 壞消息 (<span id="count-bad">0</span>)
-        </button>
-      </div>
-
-      <div id="radar-list" class="space-y-2.5 max-h-96 overflow-y-auto pr-0.5">
-        <div class="text-center text-xs text-slate-400 py-6">正在分析技術面、籌碼面與新聞...</div>
-      </div>
-    </section>
 
     <p class="text-[11px] text-center text-slate-500 px-2">
-      註：盤中報價直連 Yahoo 股市與鉅亨網即時串流並每 15 秒自動刷新；買賣點評估僅供個人研究參考，非投資建議。
+      註：個股與排行榜皆採用同一套五大理論演算法（MACD/月線、RSI、KD、布林通道、量價動能）即時計算，僅供個人研究參考，非投資建議。
     </p>
 
   </div>
 
   <script>
+    let currentMainTab = 'dashboard';
     let currentStockId = '2330';
     let currentStockName = '台積電';
     let chartInstance = null;
@@ -246,17 +333,43 @@
     let autoRefreshTimer = null;
     let lastRenderedPrice = null;
 
+    // 排行榜相關狀態
+    let rankFilterMode = 'both';
+    let isScanningRank = false;
+    let latestRankResults = [];
+    const RANK_CACHE_KEY = 'tw_stock_top10_cache_v1';
+    const CUSTOM_POOL_KEY = 'tw_stock_custom_pool_v1';
+
     let latestState = {
       price: null, ma5: null, ma20: null,
       foreignLots: null, trustLots: null,
       pe: null, yieldRate: null
     };
 
+    // 台股核心指標池（48 檔權值、AI、金融、航運、重電與熱門 ETF）
+    const CORE_STOCK_POOL = [
+      '2330', '2317', '2454', '2308', '2382', '3231', '2303', '3711',
+      '2881', '2882', '2891', '2886', '2884', '2885', '2892', '5880',
+      '2603', '2609', '2615', '2618', '2610', '2002', '1301', '1303',
+      '1216', '2412', '3008', '3034', '2357', '2379', '3017', '6669',
+      '2345', '3661', '2376', '3037', '2327', '2408', '2353', '2324',
+      '3443', '1513', '1519', '0050', '0056', '00878', '00919', '00929'
+    ];
+
     const stockNames = {
-      '2330': '台積電', '0050': '元大台灣50', '0056': '元大高股息',
-      '00878': '國泰永續高股息', '00919': '群益台灣精選高息', '2317': '鴻海',
-      '2454': '聯發科', '2308': '台達電', '2881': '富邦金', '2882': '國泰金',
-      '2603': '長榮', '3231': '緯創', '2382': '廣達', '3008': '大立光'
+      '2330': '台積電', '2317': '鴻海', '2454': '聯發科', '2308': '台達電',
+      '2382': '廣達', '3231': '緯創', '2303': '聯電', '3711': '日月光投控',
+      '2881': '富邦金', '2882': '國泰金', '2891': '中信金', '2886': '兆豐金',
+      '2884': '玉山金', '2885': '元大金', '2892': '第一金', '5880': '合庫金',
+      '2603': '長榮', '2609': '陽明', '2615': '萬海', '2618': '長榮航',
+      '2610': '華航', '2002': '中鋼', '1301': '台塑', '1303': '南亞',
+      '1216': '統一', '2412': '中華電', '3008': '大立光', '3034': '聯詠',
+      '2357': '華碩', '2379': '瑞昱', '3017': '奇鋐', '6669': '緯穎',
+      '2345': '智邦', '3661': '世芯-KY', '2376': '技嘉', '3037': '欣興',
+      '2327': '國巨', '2408': '南亞科', '2353': '宏碁', '2324': '仁寶',
+      '3443': '創意', '1513': '中興電', '1519': '華城', '0050': '元大台灣50',
+      '0056': '元大高股息', '00878': '國泰永續高股息', '00919': '群益台灣精選高息',
+      '00929': '復華台灣科技優息'
     };
 
     const GOOD_KEYWORDS = [
@@ -272,6 +385,59 @@
       '跳水', '慘跌', '賣壓', '恐慌', '裁員', '停工', '變數', '跌破', '走弱',
       '保守', '承壓', '警訊', '調節', '提款', '拉回', '修正', '震盪', '疲弱', '下挫', '翻黑'
     ];
+
+    function getScanPool() {
+      let custom = [];
+      try {
+        const raw = localStorage.getItem(CUSTOM_POOL_KEY);
+        if (raw) custom = JSON.parse(raw);
+      } catch (e) {}
+      return Array.from(new Set([...CORE_STOCK_POOL, ...custom]));
+    }
+
+    function rememberCustomStock(stockId) {
+      if (!/^\d{4,6}$/.test(stockId)) return;
+      try {
+        const raw = localStorage.getItem(CUSTOM_POOL_KEY);
+        const list = raw ? JSON.parse(raw) : [];
+        if (!list.includes(stockId) && !CORE_STOCK_POOL.includes(stockId)) {
+          list.push(stockId);
+          localStorage.setItem(CUSTOM_POOL_KEY, JSON.stringify(list.slice(-20)));
+        }
+      } catch (e) {}
+    }
+
+    function switchMainTab(tab) {
+      currentMainTab = tab;
+      const dashView = document.getElementById('view-dashboard');
+      const rankView = document.getElementById('view-ranking');
+      const dashBtn = document.getElementById('main-tab-dashboard');
+      const rankBtn = document.getElementById('main-tab-ranking');
+
+      if (tab === 'dashboard') {
+        dashView.classList.remove('hidden');
+        rankView.classList.add('hidden');
+        dashBtn.className = 'py-2 rounded-lg text-xs font-bold bg-blue-600 text-white shadow transition';
+        rankBtn.className = 'py-2 rounded-lg text-xs font-semibold text-slate-300 hover:bg-slate-800 transition flex items-center justify-center gap-1';
+      } else {
+        dashView.classList.add('hidden');
+        rankView.classList.remove('hidden');
+        rankBtn.className = 'py-2 rounded-lg text-xs font-bold bg-blue-600 text-white shadow transition flex items-center justify-center gap-1';
+        dashBtn.className = 'py-2 rounded-lg text-xs font-semibold text-slate-300 hover:bg-slate-800 transition';
+
+        if (latestRankResults.length === 0 && !isScanningRank) {
+          loadCachedOrScanRank();
+        }
+      }
+    }
+
+    function handleManualRefresh() {
+      if (currentMainTab === 'ranking') {
+        scanTop10Stocks(true);
+      } else {
+        refreshAll();
+      }
+    }
 
     function fetchJsonHardTimeout(url, timeoutMs = 4500) {
       const controller = new AbortController();
@@ -316,7 +482,7 @@
         btn.textContent = '⏱️ 15秒自動:開';
         btn.className = 'bg-emerald-950/70 text-emerald-300 border border-emerald-600/50 text-[11px] font-semibold px-2.5 py-2 rounded-lg transition';
         startAutoRefreshLoop();
-        refreshQuoteOnly();
+        if (currentMainTab === 'dashboard') refreshQuoteOnly();
       } else {
         btn.textContent = '⏸️ 自動更新:關';
         btn.className = 'bg-slate-800 text-slate-400 border border-slate-700 text-[11px] font-semibold px-2.5 py-2 rounded-lg transition';
@@ -327,7 +493,7 @@
     function startAutoRefreshLoop() {
       if (autoRefreshTimer) clearInterval(autoRefreshTimer);
       autoRefreshTimer = setInterval(() => {
-        if (autoRefreshEnabled && !document.hidden) {
+        if (autoRefreshEnabled && !document.hidden && currentMainTab === 'dashboard') {
           refreshQuoteOnly();
         }
       }, 15000);
@@ -337,6 +503,7 @@
       currentStockId = id;
       currentStockName = name || stockNames[id] || '';
       lastRenderedPrice = null;
+      rememberCustomStock(id);
       
       document.querySelectorAll('.watch-btn').forEach(btn => {
         if (btn.dataset.id === id) {
@@ -346,6 +513,9 @@
         }
       });
 
+      if (currentMainTab !== 'dashboard') {
+        switchMainTab('dashboard');
+      }
       refreshAll();
     }
 
@@ -359,18 +529,16 @@
       if (e.key === 'Enter') handleSearch();
     });
 
-    // 輕量背景更新：每 15 秒只抓盤中現價並同步圖表與五大理論分數
     async function refreshQuoteOnly() {
       const reqStockId = currentStockId;
-      const liveQuote = await fetchRealTimeTick(reqStockId);
-      if (reqStockId !== currentStockId) return;
+      const livePack = await fetchRealTimeTick(reqStockId);
+      if (reqStockId !== currentStockId || !livePack) return;
 
-      if (liveQuote) {
-        applyMarketData(reqStockId, liveQuote, baseHistoryCache);
-        evaluateBuySellSignals();
-        buildDataSignals();
-        renderRadar();
-      }
+      const histToUse = baseHistoryCache.length > 0 ? baseHistoryCache : (livePack.historyBars || []);
+      applyMarketData(reqStockId, livePack.quote, histToUse);
+      evaluateBuySellSignals();
+      buildDataSignals();
+      renderRadar();
     }
 
     async function refreshAll() {
@@ -387,18 +555,17 @@
       document.getElementById('signal-score-text').textContent = '計算中...';
       document.getElementById('radar-list').innerHTML = '<div class="text-center text-xs text-slate-400 py-6">正在分析技術面、籌碼面與新聞...</div>';
 
-      // 同時發動：盤中即時直連 + 歷史日線
       const tickPromise = fetchRealTimeTick(reqStockId);
       const historyPromise = fetchHistoryData(reqStockId);
 
-      // 誰先回來就先渲染，盤中現價通常 0.5 秒內先到
-      const [liveQuote, historyData] = await Promise.all([tickPromise, historyPromise]);
+      const [livePack, historyData] = await Promise.all([tickPromise, historyPromise]);
       if (reqStockId !== currentStockId) return;
 
-      baseHistoryCache = historyData;
+      const effectiveHistory = historyData.length > 0 ? historyData : (livePack?.historyBars || []);
+      baseHistoryCache = effectiveHistory;
 
-      if (liveQuote || historyData.length > 0) {
-        applyMarketData(reqStockId, liveQuote, historyData);
+      if (livePack?.quote || effectiveHistory.length > 0) {
+        applyMarketData(reqStockId, livePack?.quote || null, effectiveHistory);
         evaluateBuySellSignals();
         buildDataSignals();
         renderRadar();
@@ -410,7 +577,6 @@
         return;
       }
 
-      // 載入三大法人、本益比與新聞
       await Promise.allSettled([
         loadChipData(reqStockId),
         loadValuationData(reqStockId),
@@ -440,10 +606,10 @@
       return [];
     }
 
-    // 通道 A：Yahoo 股市原生 JSONP 直連（無需 Proxy，徹底避開 CORS）
+    // 通道 A：Yahoo 股市原生 JSONP 直連（同時回傳即時報價 mem 與完整日線歷史 ta）
     function fetchYahooTwJsonp(stockId) {
       return new Promise((resolve, reject) => {
-        const cbName = `__yqCb_${Date.now()}_${Math.floor(Math.random() * 100000)}`;
+        const cbName = `__yqCb_${Date.now()}_${Math.floor(Math.random() * 1000000)}`;
         const script = document.createElement('script');
         let settled = false;
 
@@ -457,7 +623,7 @@
           settled = true;
           cleanup();
           reject(new Error('YAHOO_JSONP_TIMEOUT'));
-        }, 4000);
+        }, 4200);
 
         window[cbName] = function(res) {
           if (settled) return;
@@ -486,8 +652,12 @@
               ? Number(mem['184'])
               : +(price - prevClose).toFixed(2);
 
-            if (mem.name && !currentStockName) {
-              currentStockName = String(mem.name).trim();
+            const stockTitleName = mem.name ? String(mem.name).trim() : (stockNames[stockId] || '');
+            if (stockId === currentStockId && stockTitleName && !currentStockName) {
+              currentStockName = stockTitleName;
+            }
+            if (stockTitleName) {
+              stockNames[stockId] = stockTitleName;
             }
 
             let dateStr = getTaiwanTodayStr();
@@ -496,17 +666,59 @@
               dateStr = `${rawT.slice(0, 4)}-${rawT.slice(4, 6)}-${rawT.slice(6, 8)}`;
             }
 
-            resolve({
+            // 轉換 ta 歷史日線為統一格式，並把當下即時價合併進最後一根 K 棒
+            const historyBars = ta
+              .filter(b => Number(b.c) > 0)
+              .map(b => {
+                const rawT = String(b.t || '');
+                const dStr = /^\d{8}$/.test(rawT)
+                  ? `${rawT.slice(0, 4)}-${rawT.slice(4, 6)}-${rawT.slice(6, 8)}`
+                  : dateStr;
+                return {
+                  date: dStr,
+                  open: Number(b.o || b.c),
+                  max: Number(b.h || b.c),
+                  min: Number(b.l || b.c),
+                  close: Number(b.c),
+                  Trading_Volume: Number(b.v || 0) * 1000
+                };
+              });
+
+            const liveBar = {
               date: dateStr,
-              timeLabel: `Yahoo即時：${dateStr} ${getTaiwanTimeStr()}`,
-              sourceTag: '● Yahoo即時',
-              close: price,
-              spread,
-              prevClose,
               open,
               max: high,
               min: low,
+              close: price,
               Trading_Volume: lots * 1000
+            };
+
+            if (historyBars.length > 0) {
+              const lastH = historyBars[historyBars.length - 1];
+              if (lastH.date === dateStr) {
+                historyBars[historyBars.length - 1] = liveBar;
+              } else if (dateStr > lastH.date) {
+                historyBars.push(liveBar);
+              }
+            } else {
+              historyBars.push(liveBar);
+            }
+
+            resolve({
+              quote: {
+                date: dateStr,
+                timeLabel: `Yahoo即時：${dateStr} ${getTaiwanTimeStr()}`,
+                sourceTag: '● Yahoo即時',
+                name: stockTitleName,
+                close: price,
+                spread,
+                prevClose,
+                open,
+                max: high,
+                min: low,
+                Trading_Volume: lots * 1000
+              },
+              historyBars
             });
           } catch (err) {
             reject(err);
@@ -526,7 +738,7 @@
       });
     }
 
-    // 通道 B：鉅亨網 1 分鐘分時直連（支援 Access-Control-Allow-Origin: *，免代理）
+    // 通道 B：鉅亨網 1 分鐘分時直連
     async function fetchCnyesLive(stockId, market = 'TWS') {
       const url = `https://ws.api.cnyes.com/ws/api/v1/charting/history?resolution=1&symbol=${market}:${encodeURIComponent(stockId)}:STOCK&quote=1&_=${Date.now()}`;
       const json = await fetchJsonHardTimeout(url, 4000);
@@ -535,7 +747,6 @@
         throw new Error('CNYES_EMPTY');
       }
 
-      // 鉅亨網陣列為由新到舊排序（index 0 為最新一筆分時）
       const latestTs = Number(d.t[0]) * 1000;
       const latestTwDate = new Date(latestTs + 8 * 3600 * 1000);
       const dateStr = latestTwDate.toISOString().slice(0, 10);
@@ -562,9 +773,11 @@
       const lots = todayIndices.reduce((sum, i) => sum + Number(d.v?.[i] || 0), 0);
 
       const q = d.quote || {};
-      if (q['200009'] && !currentStockName) {
-        currentStockName = String(q['200009']).trim();
+      const titleName = q['200009'] ? String(q['200009']).trim() : (stockNames[stockId] || '');
+      if (stockId === currentStockId && titleName && !currentStockName) {
+        currentStockName = titleName;
       }
+      if (titleName) stockNames[stockId] = titleName;
 
       const prevBarIdx = firstTodayIdx + 1;
       const prevClose = Number(q['21']) > 0
@@ -573,20 +786,23 @@
       const spread = +(price - prevClose).toFixed(2);
 
       return {
-        date: dateStr,
-        timeLabel: `鉅亨即時：${dateStr} ${timeStr}`,
-        sourceTag: '● 鉅亨即時',
-        close: price,
-        spread,
-        prevClose,
-        open,
-        max: high,
-        min: low,
-        Trading_Volume: Math.round(lots * 1000)
+        quote: {
+          date: dateStr,
+          timeLabel: `鉅亨即時：${dateStr} ${timeStr}`,
+          sourceTag: '● 鉅亨即時',
+          name: titleName,
+          close: price,
+          spread,
+          prevClose,
+          open,
+          max: high,
+          min: low,
+          Trading_Volume: Math.round(lots * 1000)
+        },
+        historyBars: []
       };
     }
 
-    // 雙通道免代理競速，誰先拿到盤中現價就立刻更新
     async function fetchRealTimeTick(stockId) {
       try {
         return await Promise.any([
@@ -672,7 +888,6 @@
       const spreadVal = Number(quote.spread || 0);
       closeEl.textContent = fmtNum(closeVal);
 
-      // 價格跳動時給予短暫縮放視覺回饋
       if (lastRenderedPrice !== null && lastRenderedPrice !== closeVal) {
         closeEl.classList.add('scale-105');
         setTimeout(() => closeEl.classList.remove('scale-105'), 350);
@@ -707,7 +922,8 @@
     }
 
     // ==========================================
-    // 五大理論技術指標與買賣點演算法
+    // 五大理論技術指標與買賣點共用核心演算法
+    // （個股看盤與前十排行完全共用此函式）
     // ==========================================
     function calcEMAArray(values, period) {
       if (values.length < period) return [];
@@ -797,40 +1013,49 @@
       return { ma20: mean, upper, lower, percentB };
     }
 
-    function evaluateBuySellSignals() {
-      const bars = fullMergedHistory;
-      if (!bars || bars.length === 0) return;
+    function computeFiveTheoryScore(bars, instData = null) {
+      if (!bars || bars.length === 0) return null;
 
       const closes = bars.map(b => Number(b.close));
       const currentPrice = closes[closes.length - 1];
+      const ma5 = closes.length >= 5
+        ? +(closes.slice(-5).reduce((a, b) => a + b, 0) / 5).toFixed(2)
+        : null;
+      const ma20 = closes.length >= 20
+        ? +(closes.slice(-20).reduce((a, b) => a + b, 0) / 20).toFixed(2)
+        : null;
+
       const breakdown = [];
+      const highlights = [];
       let score = 50;
 
-      // 1. 趨勢動能理論
+      // 1. 趨勢動能理論：MACD + 均線系統
       const macdObj = calcMACD(closes);
-      const ma5 = latestState.ma5;
-      const ma20 = latestState.ma20;
       let trendDelta = 0;
       let trendDesc = '均線與動能中性';
       if (ma20) {
         if (currentPrice >= ma20 && (!ma5 || ma5 >= ma20)) {
           trendDelta += 7;
           trendDesc = '站穩月線多頭排列';
+          highlights.push('站穩月線');
         } else if (currentPrice < ma20) {
           trendDelta -= 7;
           trendDesc = '股價跌破月線承壓';
+          highlights.push('跌破月線');
         }
       }
       if (macdObj) {
         if (macdObj.hist > 0 && macdObj.hist >= macdObj.prevHist) {
           trendDelta += 7;
           trendDesc += '・MACD紅柱擴大';
+          highlights.push('MACD紅柱擴大');
         } else if (macdObj.hist > 0) {
           trendDelta += 3;
           trendDesc += '・MACD多方區';
         } else if (macdObj.hist < 0 && macdObj.hist < macdObj.prevHist) {
           trendDelta -= 7;
           trendDesc += '・MACD綠柱擴大';
+          highlights.push('MACD綠柱擴大');
         } else {
           trendDelta -= 3;
           trendDesc += '・MACD空方整理';
@@ -839,7 +1064,7 @@
       score += trendDelta;
       breakdown.push({ name: '1. 趨勢動能 (MACD/月線)', desc: trendDesc, delta: trendDelta });
 
-      // 2. 均值回歸理論
+      // 2. 均值回歸理論：RSI(14)
       const rsi = calcRSI(closes, 14);
       let rsiDelta = 0;
       let rsiDesc = rsi !== null ? `RSI ${rsi}` : '資料不足';
@@ -847,15 +1072,19 @@
         if (rsi <= 30) {
           rsiDelta = 12;
           rsiDesc = `RSI ${rsi}・超賣區醞釀反彈`;
+          highlights.push(`RSI ${rsi}超賣`);
         } else if (rsi <= 45) {
           rsiDelta = 6;
           rsiDesc = `RSI ${rsi}・低檔蓄勢偏多`;
+          highlights.push(`RSI ${rsi}偏低`);
         } else if (rsi >= 75) {
           rsiDelta = -12;
           rsiDesc = `RSI ${rsi}・嚴重超買過熱警戒`;
+          highlights.push(`RSI ${rsi}嚴重超買`);
         } else if (rsi >= 65) {
           rsiDelta = -6;
           rsiDesc = `RSI ${rsi}・高檔警戒留意拉回`;
+          highlights.push(`RSI ${rsi}高檔警戒`);
         } else {
           rsiDesc = `RSI ${rsi}・中性健康區間`;
         }
@@ -863,7 +1092,7 @@
       score += rsiDelta;
       breakdown.push({ name: '2. 均值回歸 (RSI 14)', desc: rsiDesc, delta: rsiDelta });
 
-      // 3. 隨機震盪理論
+      // 3. 隨機震盪理論：KD(9,3,3)
       const kd = calcKD(bars, 9);
       let kdDelta = 0;
       let kdDesc = '資料不足';
@@ -873,9 +1102,11 @@
         if (kd.k < 35 && (isGoldenCross || kd.k > kd.d)) {
           kdDelta = 10;
           kdDesc = `K${kd.k}/D${kd.d}・低檔黃金交叉轉強`;
+          highlights.push('KD低檔金叉');
         } else if (kd.k > 75 && (isDeathCross || kd.k < kd.d)) {
           kdDelta = -10;
           kdDesc = `K${kd.k}/D${kd.d}・高檔死亡交叉轉弱`;
+          highlights.push('KD高檔死叉');
         } else if (kd.k > kd.d) {
           kdDelta = 4;
           kdDesc = `K${kd.k}/D${kd.d}・短線動能向上`;
@@ -887,18 +1118,22 @@
       score += kdDelta;
       breakdown.push({ name: '3. 隨機轉折 (KD 9,3,3)', desc: kdDesc, delta: kdDelta });
 
-      // 4. 波動率通道理論
+      // 4. 波動率通道理論：布林通道
       const boll = calcBollinger(closes, 20);
       let bollDelta = 0;
       let bollDesc = '資料不足';
+      let buyZoneText = '--';
+      let sellZoneText = '--';
       if (boll) {
         const pctB = Math.round(boll.percentB * 100);
         if (boll.percentB <= 0.15) {
           bollDelta = 8;
           bollDesc = `通道下緣 (${pctB}%)・貼近支撐買區`;
+          highlights.push('貼近布林下軌');
         } else if (boll.percentB >= 0.90) {
           bollDelta = -8;
           bollDesc = `通道上緣 (${pctB}%)・正乖離過大`;
+          highlights.push('觸及布林上軌');
         } else if (boll.percentB < 0.45) {
           bollDelta = 3;
           bollDesc = `中下軌道 (${pctB}%)・相對低位階`;
@@ -912,19 +1147,29 @@
         const sellLow = boll.upper.toFixed(1);
         const sellHigh = (boll.upper * 1.03).toFixed(1);
 
-        document.getElementById('buy-zone-price').textContent =
-          currentPrice < boll.lower
-            ? `${(boll.lower * 0.97).toFixed(1)} ~ ${buyLow}`
-            : `${buyLow} ~ ${buyHigh}`;
-        document.getElementById('sell-zone-price').textContent = `${sellLow} ~ ${sellHigh}`;
+        buyZoneText = currentPrice < boll.lower
+          ? `${(boll.lower * 0.97).toFixed(1)} ~ ${buyLow}`
+          : `${buyLow} ~ ${buyHigh}`;
+        sellZoneText = `${sellLow} ~ ${sellHigh}`;
       }
       score += bollDelta;
       breakdown.push({ name: '4. 波動通道 (布林 20,2σ)', desc: bollDesc, delta: bollDelta });
 
       // 5. 籌碼與量價理論
       let chipVolDelta = 0;
-      let chipVolDesc = '等待籌碼更新';
-      const instNet = (latestState.foreignLots || 0) + (latestState.trustLots || 0);
+      let chipVolDesc = instData ? '法人買賣超持平' : '量價結構評估';
+      const hasInst = instData && (instData.foreignLots !== null || instData.trustLots !== null);
+      if (hasInst) {
+        const instNet = (instData.foreignLots || 0) + (instData.trustLots || 0);
+        if (instNet > 0) {
+          chipVolDelta += 5;
+          chipVolDesc = `外資投信合買 +${instNet.toLocaleString()}張`;
+        } else if (instNet < 0) {
+          chipVolDelta -= 5;
+          chipVolDesc = `外資投信合賣 ${instNet.toLocaleString()}張`;
+        }
+      }
+
       let volRatio = null;
       if (bars.length >= 6) {
         const prev5Vol = bars.slice(-6, -1).reduce((a, b) => a + Number(b.Trading_Volume || 0), 0) / 5;
@@ -932,34 +1177,43 @@
         if (prev5Vol > 0) volRatio = +(todayVol / prev5Vol).toFixed(2);
       }
 
-      if (latestState.foreignLots !== null || latestState.trustLots !== null) {
-        if (instNet > 0) {
-          chipVolDelta += 5;
-          chipVolDesc = `外資投信合買 +${instNet.toLocaleString()}張`;
-        } else if (instNet < 0) {
-          chipVolDelta -= 5;
-          chipVolDesc = `外資投信合賣 ${instNet.toLocaleString()}張`;
-        } else {
-          chipVolDesc = '法人買賣超持平';
-        }
-      }
       if (volRatio !== null) {
         const prevClose = bars.length >= 2 ? Number(bars[bars.length - 2].close) : currentPrice;
         if (volRatio >= 1.2 && currentPrice >= prevClose) {
           chipVolDelta += 3;
-          chipVolDesc += `・量增價漲(${volRatio}x)`;
+          chipVolDesc += `${hasInst ? '・' : ''}量增價漲(${volRatio}x)`;
+          highlights.push(`量增價漲(${volRatio}x)`);
         } else if (volRatio >= 1.3 && currentPrice < prevClose) {
           chipVolDelta -= 3;
-          chipVolDesc += `・帶量下殺(${volRatio}x)`;
+          chipVolDesc += `${hasInst ? '・' : ''}帶量下殺(${volRatio}x)`;
+          highlights.push(`帶量下殺(${volRatio}x)`);
         } else {
-          chipVolDesc += `・量比 ${volRatio}x`;
+          chipVolDesc += `${hasInst ? '・' : ''}量比 ${volRatio}x`;
         }
       }
       score += chipVolDelta;
       breakdown.push({ name: '5. 籌碼量價 (法人/量比)', desc: chipVolDesc, delta: chipVolDelta });
 
       score = Math.max(0, Math.min(100, Math.round(score)));
-      renderBuySellCard(score, breakdown);
+      return {
+        score,
+        breakdown,
+        buyZoneText,
+        sellZoneText,
+        summaryText: highlights.length > 0 ? highlights.slice(0, 3).join(' ・ ') : '各項技術指標中性整理'
+      };
+    }
+
+    function evaluateBuySellSignals() {
+      const result = computeFiveTheoryScore(fullMergedHistory, {
+        foreignLots: latestState.foreignLots,
+        trustLots: latestState.trustLots
+      });
+      if (!result) return;
+
+      document.getElementById('buy-zone-price').textContent = result.buyZoneText;
+      document.getElementById('sell-zone-price').textContent = result.sellZoneText;
+      renderBuySellCard(result.score, result.breakdown);
     }
 
     function renderBuySellCard(score, breakdown) {
@@ -1019,6 +1273,207 @@
           </div>
         `;
       }).join('');
+    }
+
+    // ==========================================
+    // 分頁 2：台股前十適合買進 / 前十適合賣掉掃描引擎
+    // ==========================================
+    function setRankFilter(mode) {
+      rankFilterMode = mode;
+      ['both', 'buy', 'sell'].forEach(m => {
+        const btn = document.getElementById(`rank-sub-${m}`);
+        if (m === mode) {
+          btn.classList.add('bg-slate-700', 'font-bold');
+          if (m === 'both') btn.classList.add('text-white');
+        } else {
+          btn.classList.remove('bg-slate-700', 'font-bold');
+          if (m === 'both') btn.classList.remove('text-white');
+        }
+      });
+
+      const buySec = document.getElementById('rank-buy-section');
+      const sellSec = document.getElementById('rank-sell-section');
+      if (mode === 'both') {
+        buySec.classList.remove('hidden');
+        sellSec.classList.remove('hidden');
+      } else if (mode === 'buy') {
+        buySec.classList.remove('hidden');
+        sellSec.classList.add('hidden');
+      } else {
+        buySec.classList.add('hidden');
+        sellSec.classList.remove('hidden');
+      }
+    }
+
+    function loadCachedOrScanRank() {
+      try {
+        const raw = localStorage.getItem(RANK_CACHE_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          // 5 分鐘內的快取直接先秒開顯示
+          if (parsed && Array.isArray(parsed.items) && parsed.items.length > 0 && (Date.now() - parsed.ts < 5 * 60 * 1000)) {
+            latestRankResults = parsed.items;
+            document.getElementById('rank-progress-wrap').classList.add('hidden');
+            document.getElementById('rank-status-text').textContent =
+              `快取結果（${parsed.timeLabel}）・共評估 ${parsed.items.length} 檔台股指標股`;
+            renderTop10Lists(latestRankResults);
+            return;
+          }
+        }
+      } catch (e) {}
+      scanTop10Stocks(false);
+    }
+
+    async function scanTop10Stocks(force = false) {
+      if (isScanningRank) return;
+      isScanningRank = true;
+
+      const pool = getScanPool();
+      const total = pool.length;
+      const results = [];
+      let completed = 0;
+
+      const btn = document.getElementById('rescan-btn');
+      btn.disabled = true;
+      btn.textContent = '掃描中...';
+      btn.classList.add('opacity-60');
+
+      const progWrap = document.getElementById('rank-progress-wrap');
+      const progBar = document.getElementById('rank-progress-bar');
+      const progLabel = document.getElementById('rank-progress-label');
+      const progPct = document.getElementById('rank-progress-pct');
+      progWrap.classList.remove('hidden');
+      progBar.style.width = '0%';
+      progLabel.textContent = `正在抓取即時報價與日線 (0 / ${total})`;
+      progPct.textContent = '0%';
+      document.getElementById('rank-status-text').textContent = `正在依五大理論掃描 ${total} 檔台股...`;
+
+      // 分批並行掃描（每批 6 檔，兼顧速度與瀏覽器穩定度）
+      const batchSize = 6;
+      for (let i = 0; i < pool.length; i += batchSize) {
+        const batch = pool.slice(i, i + batchSize);
+        await Promise.all(batch.map(async (stockId) => {
+          try {
+            const pack = await fetchYahooTwJsonp(stockId);
+            if (pack && pack.quote && Array.isArray(pack.historyBars) && pack.historyBars.length >= 20) {
+              const evalRes = computeFiveTheoryScore(pack.historyBars, null);
+              if (evalRes) {
+                const prevClose = Number(pack.quote.prevClose || pack.quote.close);
+                const spread = Number(pack.quote.spread || 0);
+                const pct = prevClose !== 0 ? +((spread / prevClose) * 100).toFixed(2) : 0;
+                results.push({
+                  id: stockId,
+                  name: pack.quote.name || stockNames[stockId] || stockId,
+                  price: Number(pack.quote.close),
+                  spread,
+                  pct,
+                  score: evalRes.score,
+                  summaryText: evalRes.summaryText,
+                  buyZoneText: evalRes.buyZoneText,
+                  sellZoneText: evalRes.sellZoneText
+                });
+              }
+            }
+          } catch (e) {}
+
+          completed++;
+          const pctDone = Math.round((completed / total) * 100);
+          progBar.style.width = `${pctDone}%`;
+          progLabel.textContent = `正在掃描並計算指標 (${completed} / ${total})`;
+          progPct.textContent = `${pctDone}%`;
+        }));
+      }
+
+      isScanningRank = false;
+      btn.disabled = false;
+      btn.textContent = '🔄 立即重算';
+      btn.classList.remove('opacity-60');
+      progWrap.classList.add('hidden');
+
+      if (results.length > 0) {
+        latestRankResults = results;
+        const now = new Date();
+        const timeLabel = `${now.getHours().toString().padStart(2, '0')}:${now.getMinutes().toString().padStart(2, '0')}:${now.getSeconds().toString().padStart(2, '0')}`;
+        document.getElementById('rank-status-text').textContent =
+          `更新時間 ${timeLabel} ・ 已依五大理論評估 ${results.length} 檔指標股`;
+
+        try {
+          localStorage.setItem(RANK_CACHE_KEY, JSON.stringify({
+            ts: Date.now(),
+            timeLabel,
+            items: results
+          }));
+        } catch (e) {}
+
+        renderTop10Lists(results);
+      } else {
+        document.getElementById('rank-status-text').textContent = '掃描逾時，請按「立即重算」再試一次。';
+      }
+    }
+
+    function renderTop10Lists(items) {
+      // 買進榜：分數由高到低取前 10（分數相同時優先顯示近支撐/跌幅較深者）
+      const topBuy = [...items]
+        .sort((a, b) => (b.score - a.score) || (a.pct - b.pct))
+        .slice(0, 10);
+
+      // 賣出榜：分數由低到高取前 10（分數相同時優先顯示過熱/漲幅較高者）
+      const topSell = [...items]
+        .sort((a, b) => (a.score - b.score) || (b.pct - a.pct))
+        .slice(0, 10);
+
+      document.getElementById('rank-buy-list').innerHTML = topBuy.map((item, idx) => renderRankRow(item, idx + 1, 'buy')).join('');
+      document.getElementById('rank-sell-list').innerHTML = topSell.map((item, idx) => renderRankRow(item, idx + 1, 'sell')).join('');
+    }
+
+    function renderRankRow(item, rank, type) {
+      const isBuy = type === 'buy';
+      const rankBadgeClass = rank <= 3
+        ? (isBuy ? 'bg-emerald-500 text-slate-950 font-extrabold' : 'bg-red-500 text-white font-extrabold')
+        : 'bg-slate-800 text-slate-300 font-bold border border-slate-700';
+
+      const scoreBadgeClass = isBuy
+        ? 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/40'
+        : 'bg-red-500/20 text-red-300 border border-red-500/40';
+
+      let pctText = '0.00%';
+      let pctColor = 'text-slate-400';
+      if (item.pct > 0) {
+        pctText = `▲ +${item.pct}%`;
+        pctColor = 'text-red-400';
+      } else if (item.pct < 0) {
+        pctText = `▼ ${item.pct}%`;
+        pctColor = 'text-green-400';
+      }
+
+      const zoneLabel = isBuy
+        ? `<span class="text-emerald-400">買點支撐：${item.buyZoneText}</span>`
+        : `<span class="text-red-400">賣點壓力：${item.sellZoneText}</span>`;
+
+      return `
+        <button onclick="selectStock('${item.id}', '${item.name}')" class="w-full text-left bg-slate-900/75 hover:bg-slate-900 active:scale-[0.99] border border-slate-700/70 rounded-xl p-3 transition block">
+          <div class="flex items-center justify-between gap-2">
+            <div class="flex items-center gap-2.5 min-w-0">
+              <span class="w-6 h-6 shrink-0 rounded-lg text-xs flex items-center justify-center ${rankBadgeClass}">${rank}</span>
+              <div class="min-w-0">
+                <div class="text-sm font-bold text-white truncate">${item.id} ${item.name}</div>
+                <div class="text-[11px] text-slate-400 truncate mt-0.5">${item.summaryText}</div>
+              </div>
+            </div>
+            <div class="text-right shrink-0">
+              <div class="flex items-center justify-end gap-1.5">
+                <span class="text-sm font-extrabold text-slate-100">${fmtNum(item.price)}</span>
+                <span class="px-2 py-0.5 rounded text-[11px] font-extrabold ${scoreBadgeClass}">${item.score}分</span>
+              </div>
+              <div class="text-[11px] font-semibold ${pctColor} mt-0.5">${pctText}</div>
+            </div>
+          </div>
+          <div class="flex items-center justify-between text-[11px] mt-2 pt-1.5 border-t border-slate-800/90">
+            ${zoneLabel}
+            <span class="text-slate-500">點擊看明細 →</span>
+          </div>
+        </button>
+      `;
     }
 
     async function loadChipData(stockId) {

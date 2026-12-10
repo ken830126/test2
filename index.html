@@ -337,7 +337,7 @@
     let rankFilterMode = 'both';
     let isScanningRank = false;
     let latestRankResults = [];
-    const RANK_CACHE_KEY = 'tw_stock_top10_cache_v1';
+    const RANK_CACHE_KEY = 'tw_stock_top10_cache_v2';
     const CUSTOM_POOL_KEY = 'tw_stock_custom_pool_v1';
 
     let latestState = {
@@ -606,145 +606,102 @@
       return [];
     }
 
-    // 通道 A：Yahoo 股市原生 JSONP 直連（同時回傳即時報價 mem 與完整日線歷史 ta）
-    function fetchYahooTwJsonp(stockId) {
-      return new Promise((resolve, reject) => {
-        const cbName = `__yqCb_${Date.now()}_${Math.floor(Math.random() * 1000000)}`;
-        const script = document.createElement('script');
-        let settled = false;
+    // 鉅亨網日線＋即時報價雙合一通道（直接支援 CORS、無需代理、同時回傳即時報價與百日 K 線）
+    async function fetchCnyesDailyAndQuote(stockId, market = 'TWS') {
+      const url = `https://ws.api.cnyes.com/ws/api/v1/charting/history?resolution=D&symbol=${market}:${encodeURIComponent(stockId)}:STOCK&quote=1&_=${Date.now()}`;
+      const json = await fetchJsonHardTimeout(url, 4500);
+      const d = json?.data;
+      if (!d || !Array.isArray(d.c) || d.c.length === 0 || !Array.isArray(d.t)) {
+        throw new Error('CNYES_DAILY_EMPTY');
+      }
 
-        const cleanup = () => {
-          if (script.parentNode) script.parentNode.removeChild(script);
-          try { delete window[cbName]; } catch (e) { window[cbName] = undefined; }
-        };
+      // 確保 K 線為由舊到新的時間正序
+      const len = d.t.length;
+      const isDesc = len > 1 && Number(d.t[0]) > Number(d.t[1]);
+      const historyBars = [];
 
-        const timer = setTimeout(() => {
-          if (settled) return;
-          settled = true;
-          cleanup();
-          reject(new Error('YAHOO_JSONP_TIMEOUT'));
-        }, 4200);
+      for (let step = 0; step < len; step++) {
+        const idx = isDesc ? (len - 1 - step) : step;
+        const closeVal = Number(d.c[idx]);
+        if (!closeVal || closeVal <= 0) continue;
 
-        window[cbName] = function(res) {
-          if (settled) return;
-          settled = true;
-          clearTimeout(timer);
-          cleanup();
+        const barDate = new Date(Number(d.t[idx]) * 1000 + 8 * 3600 * 1000)
+          .toISOString()
+          .slice(0, 10);
 
-          try {
-            const mem = res?.mem || {};
-            const ta = Array.isArray(res?.ta) ? res.ta : [];
-            const lastBar = ta.length > 0 ? ta[ta.length - 1] : null;
-            const prevBar = ta.length > 1 ? ta[ta.length - 2] : null;
+        historyBars.push({
+          date: barDate,
+          open: Number(d.o?.[idx] || closeVal),
+          max: Number(d.h?.[idx] || closeVal),
+          min: Number(d.l?.[idx] || closeVal),
+          close: closeVal,
+          Trading_Volume: Math.round(Number(d.v?.[idx] || 0) * 1000)
+        });
+      }
 
-            const price = Number(mem['125'] || lastBar?.c || 0);
-            if (!price || price <= 0) {
-              reject(new Error('NO_PRICE'));
-              return;
-            }
+      if (historyBars.length === 0) throw new Error('NO_VALID_BARS');
 
-            const prevClose = Number(mem['129'] || prevBar?.c || price);
-            const open = Number(mem['126'] || lastBar?.o || price);
-            const high = Number(mem['130'] || lastBar?.h || price);
-            const low = Number(mem['131'] || lastBar?.l || price);
-            const lots = Number(mem['404'] || lastBar?.v || 0);
-            const spread = (mem['184'] !== undefined && mem['184'] !== '')
-              ? Number(mem['184'])
-              : +(price - prevClose).toFixed(2);
+      const q = d.quote || {};
+      const titleName = q['200009'] ? String(q['200009']).trim() : (stockNames[stockId] || '');
+      if (stockId === currentStockId && titleName && !currentStockName) {
+        currentStockName = titleName;
+      }
+      if (titleName) stockNames[stockId] = titleName;
 
-            const stockTitleName = mem.name ? String(mem.name).trim() : (stockNames[stockId] || '');
-            if (stockId === currentStockId && stockTitleName && !currentStockName) {
-              currentStockName = stockTitleName;
-            }
-            if (stockTitleName) {
-              stockNames[stockId] = stockTitleName;
-            }
+      const lastBar = historyBars[historyBars.length - 1];
+      const prevHistBar = historyBars.length > 1 ? historyBars[historyBars.length - 2] : null;
 
-            let dateStr = getTaiwanTodayStr();
-            if (lastBar?.t && /^\d{8}$/.test(String(lastBar.t))) {
-              const rawT = String(lastBar.t);
-              dateStr = `${rawT.slice(0, 4)}-${rawT.slice(4, 6)}-${rawT.slice(6, 8)}`;
-            }
+      const price = Number(q['6']) > 0 ? Number(q['6']) : lastBar.close;
+      const prevClose = Number(q['21']) > 0
+        ? Number(q['21'])
+        : (prevHistBar ? prevHistBar.close : price);
+      const spread = (q['11'] !== undefined && q['11'] !== null && !isNaN(Number(q['11'])))
+        ? Number(q['11'])
+        : +(price - prevClose).toFixed(2);
 
-            // 轉換 ta 歷史日線為統一格式，並把當下即時價合併進最後一根 K 棒
-            const historyBars = ta
-              .filter(b => Number(b.c) > 0)
-              .map(b => {
-                const rawT = String(b.t || '');
-                const dStr = /^\d{8}$/.test(rawT)
-                  ? `${rawT.slice(0, 4)}-${rawT.slice(4, 6)}-${rawT.slice(6, 8)}`
-                  : dateStr;
-                return {
-                  date: dStr,
-                  open: Number(b.o || b.c),
-                  max: Number(b.h || b.c),
-                  min: Number(b.l || b.c),
-                  close: Number(b.c),
-                  Trading_Volume: Number(b.v || 0) * 1000
-                };
-              });
+      const open = Number(q['19']) > 0 ? Number(q['19']) : lastBar.open;
+      const high = Math.max(Number(q['12']) || 0, lastBar.max, price);
+      const lowCandidates = [Number(q['13']) || Infinity, lastBar.min, price].filter(v => v > 0 && v < Infinity);
+      const low = lowCandidates.length > 0 ? Math.min(...lowCandidates) : price;
+      const lots = Number(q['800001']) > 0
+        ? Number(q['800001'])
+        : Math.round(lastBar.Trading_Volume / 1000);
 
-            const liveBar = {
-              date: dateStr,
-              open,
-              max: high,
-              min: low,
-              close: price,
-              Trading_Volume: lots * 1000
-            };
+      // 把最新即時價格同步回最後一根 K 棒
+      historyBars[historyBars.length - 1] = {
+        ...lastBar,
+        open,
+        max: high,
+        min: low,
+        close: price,
+        Trading_Volume: lots * 1000
+      };
 
-            if (historyBars.length > 0) {
-              const lastH = historyBars[historyBars.length - 1];
-              if (lastH.date === dateStr) {
-                historyBars[historyBars.length - 1] = liveBar;
-              } else if (dateStr > lastH.date) {
-                historyBars.push(liveBar);
-              }
-            } else {
-              historyBars.push(liveBar);
-            }
-
-            resolve({
-              quote: {
-                date: dateStr,
-                timeLabel: `Yahoo即時：${dateStr} ${getTaiwanTimeStr()}`,
-                sourceTag: '● Yahoo即時',
-                name: stockTitleName,
-                close: price,
-                spread,
-                prevClose,
-                open,
-                max: high,
-                min: low,
-                Trading_Volume: lots * 1000
-              },
-              historyBars
-            });
-          } catch (err) {
-            reject(err);
-          }
-        };
-
-        script.onerror = () => {
-          if (settled) return;
-          settled = true;
-          clearTimeout(timer);
-          cleanup();
-          reject(new Error('YAHOO_SCRIPT_ERR'));
-        };
-
-        script.src = `https://tw.quote.finance.yahoo.net/quote/q?type=ta&perd=d&mkt=10&sym=${encodeURIComponent(stockId)}&v=1&callback=${cbName}&_=${Date.now()}`;
-        document.head.appendChild(script);
-      });
+      return {
+        quote: {
+          date: lastBar.date,
+          timeLabel: `鉅亨即時：${lastBar.date} ${getTaiwanTimeStr()}`,
+          sourceTag: '● 鉅亨即時',
+          name: titleName,
+          close: price,
+          spread,
+          prevClose,
+          open,
+          max: high,
+          min: low,
+          Trading_Volume: lots * 1000
+        },
+        historyBars
+      };
     }
 
-    // 通道 B：鉅亨網 1 分鐘分時直連
-    async function fetchCnyesLive(stockId, market = 'TWS') {
+    // 鉅亨網 1 分鐘分時直連（盤中秒級跳動備援）
+    async function fetchCnyesIntraday(stockId, market = 'TWS') {
       const url = `https://ws.api.cnyes.com/ws/api/v1/charting/history?resolution=1&symbol=${market}:${encodeURIComponent(stockId)}:STOCK&quote=1&_=${Date.now()}`;
       const json = await fetchJsonHardTimeout(url, 4000);
       const d = json?.data;
       if (!d || !Array.isArray(d.c) || d.c.length === 0 || !Array.isArray(d.t)) {
-        throw new Error('CNYES_EMPTY');
+        throw new Error('CNYES_1M_EMPTY');
       }
 
       const latestTs = Number(d.t[0]) * 1000;
@@ -806,9 +763,10 @@
     async function fetchRealTimeTick(stockId) {
       try {
         return await Promise.any([
-          fetchYahooTwJsonp(stockId),
-          fetchCnyesLive(stockId, 'TWS'),
-          fetchCnyesLive(stockId, 'OTC')
+          fetchCnyesDailyAndQuote(stockId, 'TWS'),
+          fetchCnyesDailyAndQuote(stockId, 'OTC'),
+          fetchCnyesIntraday(stockId, 'TWS'),
+          fetchCnyesIntraday(stockId, 'OTC')
         ]);
       } catch (e) {
         return null;
@@ -923,7 +881,6 @@
 
     // ==========================================
     // 五大理論技術指標與買賣點共用核心演算法
-    // （個股看盤與前十排行完全共用此函式）
     // ==========================================
     function calcEMAArray(values, period) {
       if (values.length < period) return [];
@@ -1310,7 +1267,6 @@
         const raw = localStorage.getItem(RANK_CACHE_KEY);
         if (raw) {
           const parsed = JSON.parse(raw);
-          // 5 分鐘內的快取直接先秒開顯示
           if (parsed && Array.isArray(parsed.items) && parsed.items.length > 0 && (Date.now() - parsed.ts < 5 * 60 * 1000)) {
             latestRankResults = parsed.items;
             document.getElementById('rank-progress-wrap').classList.add('hidden');
@@ -1322,6 +1278,15 @@
         }
       } catch (e) {}
       scanTop10Stocks(false);
+    }
+
+    async function fetchStockForRank(stockId) {
+      // 上市股票直接走 TWS；若為自訂上櫃股則自動切 OTC
+      try {
+        return await fetchCnyesDailyAndQuote(stockId, 'TWS');
+      } catch (e) {
+        return await fetchCnyesDailyAndQuote(stockId, 'OTC');
+      }
     }
 
     async function scanTop10Stocks(force = false) {
@@ -1344,17 +1309,22 @@
       const progPct = document.getElementById('rank-progress-pct');
       progWrap.classList.remove('hidden');
       progBar.style.width = '0%';
-      progLabel.textContent = `正在抓取即時報價與日線 (0 / ${total})`;
+      progLabel.textContent = `正在連線鉅亨即時日線 (0 / ${total})`;
       progPct.textContent = '0%';
       document.getElementById('rank-status-text').textContent = `正在依五大理論掃描 ${total} 檔台股...`;
 
-      // 分批並行掃描（每批 6 檔，兼顧速度與瀏覽器穩定度）
-      const batchSize = 6;
+      if (latestRankResults.length === 0) {
+        document.getElementById('rank-buy-list').innerHTML = '<div class="text-center text-xs text-slate-400 py-6">正在計算買進排行榜...</div>';
+        document.getElementById('rank-sell-list').innerHTML = '<div class="text-center text-xs text-slate-400 py-6">正在計算賣出排行榜...</div>';
+      }
+
+      // 分批並行掃描（每批 8 檔，同時邊掃邊渲染榜單）
+      const batchSize = 8;
       for (let i = 0; i < pool.length; i += batchSize) {
         const batch = pool.slice(i, i + batchSize);
         await Promise.all(batch.map(async (stockId) => {
           try {
-            const pack = await fetchYahooTwJsonp(stockId);
+            const pack = await fetchStockForRank(stockId);
             if (pack && pack.quote && Array.isArray(pack.historyBars) && pack.historyBars.length >= 20) {
               const evalRes = computeFiveTheoryScore(pack.historyBars, null);
               if (evalRes) {
@@ -1382,6 +1352,11 @@
           progLabel.textContent = `正在掃描並計算指標 (${completed} / ${total})`;
           progPct.textContent = `${pctDone}%`;
         }));
+
+        // 每掃完一批就立刻更新畫面，讓榜單秒出不卡頓
+        if (results.length > 0) {
+          renderTop10Lists(results);
+        }
       }
 
       isScanningRank = false;
@@ -1407,17 +1382,19 @@
 
         renderTop10Lists(results);
       } else {
-        document.getElementById('rank-status-text').textContent = '掃描逾時，請按「立即重算」再試一次。';
+        document.getElementById('rank-status-text').textContent = '目前連線較忙，請按右上角「立即重算」再試一次。';
+        document.getElementById('rank-buy-list').innerHTML = '<div class="text-center text-xs text-slate-400 py-6">暫未取得數據，請點擊「立即重算」</div>';
+        document.getElementById('rank-sell-list').innerHTML = '<div class="text-center text-xs text-slate-400 py-6">暫未取得數據，請點擊「立即重算」</div>';
       }
     }
 
     function renderTop10Lists(items) {
-      // 買進榜：分數由高到低取前 10（分數相同時優先顯示近支撐/跌幅較深者）
+      // 買進榜：分數由高到低取前 10
       const topBuy = [...items]
         .sort((a, b) => (b.score - a.score) || (a.pct - b.pct))
         .slice(0, 10);
 
-      // 賣出榜：分數由低到高取前 10（分數相同時優先顯示過熱/漲幅較高者）
+      // 賣出榜：分數由低到高取前 10
       const topSell = [...items]
         .sort((a, b) => (a.score - b.score) || (b.pct - a.pct))
         .slice(0, 10);
